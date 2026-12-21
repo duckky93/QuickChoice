@@ -1,0 +1,16 @@
+# Regenerate the app icons with: dart run flutter_launcher_icons
+# Sources: assets/icon/*.svg (edit those, re-export the PNGs at 1024x1024).
+# The tool also rewrites ios/Runner.xcodeproj/project.pbxproj, setting
+# ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS to "AppIcon";
+# that setting is YES/NO, so discard that change:
+#   git checkout ios/Runner.xcodeproj/project.pbxproj
+flutter_launcher_icons:
+  image_path: assets/icon/icon.png
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  # Android 8+ adaptive icon: artwork kept inside the safe zone.
+  adaptive_icon_background: assets/icon/icon_background.png
+  adaptive_icon_foreground: assets/icon/icon_foreground.png
+  adaptive_icon_foreground_inset: 0 # the artwork is already inside the safe zone
+  min_sdk_android: 24

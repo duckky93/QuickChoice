@@ -46,6 +46,17 @@ Trước khi phát hành:
 
 CI (`.github/workflows/build.yml`) chạy format, analyze, test, build APK (Ubuntu) và build iOS không ký (macOS) trên mỗi PR và mỗi lần push lên `main`.
 
+## App icon
+
+File gốc nằm trong `assets/icon/`: `icon.svg` là icon đầy đủ (iOS, Android cũ, ảnh store), còn `icon_foreground.svg` và `icon_background.svg` là 2 lớp của adaptive icon (Android 8+). Hình ở lớp foreground nằm gọn trong vùng an toàn, nên không bị cắt dù launcher dùng mặt nạ tròn hay vuông bo góc.
+
+Muốn đổi icon: sửa file SVG, xuất lại PNG 1024×1024 cùng tên, rồi chạy:
+
+```bash
+dart run flutter_launcher_icons
+git checkout ios/Runner.xcodeproj/project.pbxproj   # bỏ thay đổi sai của tool (xem flutter_launcher_icons.yaml)
+```
+
 ## Cấu trúc
 
 ```
