@@ -12,6 +12,8 @@ Mọi người cùng đặt một ngón tay lên màn hình. Khi không ai thêm
 
 Nhấc hết ngón tay ra để bắt đầu vòng mới. Ai chạm vào sau khi đã có kết quả sẽ không được tính.
 
+**iPhone chỉ nhận tối đa 5 ngón cùng lúc**: đây là giới hạn của iOS, và ngón thứ 6 làm iOS hủy tất cả các điểm chạm. Vì vậy trên iPhone, chế độ Choose chỉ cho chọn tối đa 4 người thắng, và app hiện thông báo khi iOS hủy hết 5 điểm chạm. iPad (11 ngón) và Android (đa số 10 ngón) không bị giới hạn này.
+
 ## Yêu cầu
 
 - Flutter 3.50.3 (stable) trở lên, Dart 3.14

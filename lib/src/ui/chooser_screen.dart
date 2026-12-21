@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,6 +37,22 @@ class _ChooserScreenState extends State<ChooserScreen>
         break;
       case GameEvent.chosen:
         HapticFeedback.heavyImpact();
+      case GameEvent.tooManyFingers:
+        HapticFeedback.vibrate();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // iPhones track at most 5 fingers: cap the settings to what is playable.
+    final limit = touchLimitFor(
+      isIOS: defaultTargetPlatform == TargetPlatform.iOS,
+      shortestSide: MediaQuery.sizeOf(context).shortestSide,
+    );
+    final settings = _controller.settings;
+    if (settings.touchLimit != limit) {
+      _controller.settings = settings.withTouchLimit(limit);
     }
   }
 
@@ -65,7 +83,7 @@ class _ChooserScreenState extends State<ChooserScreen>
             onPointerMove: (e) =>
                 _controller.pointerMove(e.pointer, e.localPosition),
             onPointerUp: (e) => _controller.pointerUp(e.pointer),
-            onPointerCancel: (e) => _controller.pointerUp(e.pointer),
+            onPointerCancel: (e) => _controller.pointerCancel(e.pointer),
             child: CustomPaint(
               painter: FingerPainter(_controller),
               size: Size.infinite,
@@ -95,7 +113,10 @@ class _Overlay extends StatelessWidget {
     final waitingForMore =
         controller.phase == GamePhase.waiting && !controller.hasEnoughFingers;
 
-    final String? hint = idle
+    final String? hint = controller.showTooManyFingers
+        ? 'This phone can only track ${settings.touchLimit} fingers at once.\n'
+              'Play with ${settings.touchLimit} people or fewer.'
+        : idle
         ? _idleHint(settings)
         : waitingForMore
         ? 'Need at least ${settings.minFingers} fingers'

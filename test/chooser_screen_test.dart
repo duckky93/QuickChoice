@@ -64,4 +64,55 @@ void main() {
     await tester.pump(const Duration(milliseconds: 16));
     expect(controller.phase, GamePhase.idle);
   });
+
+  void useIPhoneScreen(WidgetTester tester) {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+  }
+
+  final iOS = TargetPlatformVariant.only(TargetPlatform.iOS);
+
+  testWidgets('on an iPhone the stepper stops at 4 winners', (tester) async {
+    useIPhoneScreen(tester);
+
+    final controller = GameController();
+    await tester.pumpWidget(
+      MaterialApp(home: ChooserScreen(controller: controller)),
+    );
+    expect(controller.settings.touchLimit, 5);
+
+    for (var i = 0; i < 6; i++) {
+      await tester.tap(find.byTooltip('More'));
+      await tester.pump();
+    }
+    expect(controller.settings.winners, 4);
+    expect(find.text('4 winners'), findsOneWidget);
+  }, variant: iOS);
+
+  testWidgets('the notice appears when the phone drops every touch', (
+    tester,
+  ) async {
+    useIPhoneScreen(tester);
+    var time = Duration.zero;
+    final controller = GameController(clock: () => time);
+    await tester.pumpWidget(
+      MaterialApp(home: ChooserScreen(controller: controller)),
+    );
+    expect(controller.settings.touchLimit, 5);
+
+    final gestures = [
+      for (var i = 1; i <= 5; i++)
+        await tester.startGesture(Offset(60.0 * i, 400), pointer: i),
+    ];
+    for (final g in gestures) {
+      await g.cancel();
+    }
+    await tester.pump();
+    expect(find.textContaining('only track 5 fingers'), findsOneWidget);
+
+    time += controller.noticeDuration + controller.ghostDuration;
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(find.textContaining('only track 5 fingers'), findsNothing);
+  }, variant: iOS);
 }

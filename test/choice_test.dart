@@ -78,4 +78,26 @@ void main() {
     expect(s.canIncrement, isFalse);
     expect(s.minFingers, GameSettings.maxWinners + 1);
   });
+
+  test('a 5-touch device caps winners at 4 and teams at 5', () {
+    var s = const GameSettings(winners: 5).withTouchLimit(5);
+    expect(s.winners, 4, reason: '5 winners need 6 fingers');
+    expect(s.canIncrement, isFalse);
+    expect(s.withCountDelta(1).winners, 4);
+    expect(s.minFingers, 5);
+
+    s = s.copyWith(mode: GameMode.teams, teams: 5);
+    expect(s.teams, 5);
+    expect(s.canIncrement, isFalse);
+
+    final unlimited = s.withTouchLimit(null).copyWith(mode: GameMode.chooser);
+    expect(unlimited.winnersCap, GameSettings.maxWinners);
+    expect(unlimited.withCountDelta(1).winners, 5);
+  });
+
+  test('only phone-sized iOS screens get a touch limit', () {
+    expect(touchLimitFor(isIOS: true, shortestSide: 390), 5);
+    expect(touchLimitFor(isIOS: true, shortestSide: 820), isNull);
+    expect(touchLimitFor(isIOS: false, shortestSide: 390), isNull);
+  });
 }

@@ -22,7 +22,7 @@ enum GamePhase {
   finishing,
 }
 
-enum GameEvent { fingerAdded, fingerRemoved, chosen }
+enum GameEvent { fingerAdded, fingerRemoved, chosen, tooManyFingers }
 
 class Finger {
   Finger({
@@ -57,6 +57,7 @@ class GameController extends ChangeNotifier {
     this.holdDuration = const Duration(milliseconds: 2500),
     this.ghostDuration = const Duration(milliseconds: 250),
     this.finishDuration = const Duration(milliseconds: 600),
+    this.noticeDuration = const Duration(milliseconds: 3000),
     this.onEvent,
   }) : _clock = clock ?? _stopwatchClock(),
        _random = random ?? Random();
@@ -71,6 +72,12 @@ class GameController extends ChangeNotifier {
   final Duration holdDuration;
   final Duration ghostDuration;
   final Duration finishDuration;
+
+  /// How long the "too many fingers" notice stays up.
+  final Duration noticeDuration;
+
+  /// Cancels this close together count as one burst.
+  static const Duration _cancelBurstWindow = Duration(milliseconds: 100);
   final void Function(GameEvent event)? onEvent;
 
   GameSettings _settings = const GameSettings();
@@ -82,6 +89,9 @@ class GameController extends ChangeNotifier {
   Duration _resultAt = Duration.zero;
   Duration _finishAt = Duration.zero;
   ChoiceResult? _result;
+  Duration? _tooManyFingersAt;
+  Duration _lastCancelAt = Duration.zero;
+  int _cancelBurst = 0;
 
   Duration get now => _clock();
   GameSettings get settings => _settings;
@@ -104,7 +114,15 @@ class GameController extends ChangeNotifier {
     return (held.inMicroseconds / holdDuration.inMicroseconds).clamp(0.0, 1.0);
   }
 
-  bool get needsTicking => _phase != GamePhase.idle || _ghosts.isNotEmpty;
+  /// True for a while after the device dropped every touch because one
+  /// finger too many was put down (see [GameSettings.touchLimit]).
+  bool get showTooManyFingers {
+    final at = _tooManyFingersAt;
+    return at != null && now - at < noticeDuration;
+  }
+
+  bool get needsTicking =>
+      _phase != GamePhase.idle || _ghosts.isNotEmpty || showTooManyFingers;
 
   set settings(GameSettings value) {
     if (value == _settings) return;
@@ -115,6 +133,7 @@ class GameController extends ChangeNotifier {
   }
 
   void pointerDown(int id, Offset position) {
+    _tooManyFingersAt = null;
     if (_phase == GamePhase.finishing) _reset();
     if (_phase == GamePhase.result) return; // Latecomers don't join.
     final t = now;
@@ -136,6 +155,25 @@ class GameController extends ChangeNotifier {
     if (finger == null || !_down.contains(id)) return;
     finger.position = position;
     notifyListeners();
+  }
+
+  /// The system took a touch away. On iPhone, putting down a finger beyond
+  /// the touch limit cancels every touch at once: when exactly that many
+  /// are cancelled together, [showTooManyFingers] turns on.
+  void pointerCancel(int id) {
+    if (!_down.contains(id)) return;
+    final t = now;
+    _cancelBurst = _cancelBurst > 0 && t - _lastCancelAt <= _cancelBurstWindow
+        ? _cancelBurst + 1
+        : 1;
+    _lastCancelAt = t;
+    pointerUp(id);
+    final limit = _settings.touchLimit;
+    if (limit != null && _down.isEmpty && _cancelBurst >= limit) {
+      _tooManyFingersAt = t;
+      onEvent?.call(GameEvent.tooManyFingers);
+      notifyListeners();
+    }
   }
 
   void pointerUp(int id) {

@@ -121,4 +121,79 @@ void main() {
     }
     expect(c.fingers.map((f) => f.color).toSet(), hasLength(6));
   });
+
+  group('touch limit', () {
+    void putDown(int n) {
+      for (var i = 1; i <= n; i++) {
+        c.pointerDown(i, Offset(i * 40, 100));
+      }
+    }
+
+    test('all touches cancelled at once shows the notice, then hides it', () {
+      c.settings = const GameSettings().withTouchLimit(5);
+      putDown(5);
+      for (var i = 1; i <= 5; i++) {
+        c.pointerCancel(i);
+      }
+      expect(c.fingerCount, 0);
+      expect(c.showTooManyFingers, isTrue);
+      expect(events.last, GameEvent.tooManyFingers);
+      expect(c.needsTicking, isTrue);
+
+      advance(c.noticeDuration);
+      expect(c.showTooManyFingers, isFalse);
+      advance(c.ghostDuration);
+      expect(c.needsTicking, isFalse);
+    });
+
+    test('a new finger hides the notice and starts a round', () {
+      c.settings = const GameSettings().withTouchLimit(5);
+      putDown(5);
+      for (var i = 1; i <= 5; i++) {
+        c.pointerCancel(i);
+      }
+      c.pointerDown(9, const Offset(10, 10));
+      expect(c.showTooManyFingers, isFalse);
+      expect(c.phase, GamePhase.waiting);
+    });
+
+    test('fewer cancels than the limit are not the 6th-finger case', () {
+      c.settings = const GameSettings().withTouchLimit(5);
+      putDown(3);
+      for (var i = 1; i <= 3; i++) {
+        c.pointerCancel(i);
+      }
+      expect(c.showTooManyFingers, isFalse);
+    });
+
+    test('cancels spread out in time are not one burst', () {
+      c.settings = const GameSettings().withTouchLimit(5);
+      putDown(5);
+      for (var i = 1; i <= 5; i++) {
+        c.pointerCancel(i);
+        time += const Duration(milliseconds: 500);
+      }
+      expect(c.showTooManyFingers, isFalse);
+    });
+
+    test('devices without a limit never show the notice', () {
+      putDown(5);
+      for (var i = 1; i <= 5; i++) {
+        c.pointerCancel(i);
+      }
+      expect(c.showTooManyFingers, isFalse);
+    });
+
+    test('cancelling during the result ends the round like lifting', () {
+      c.settings = const GameSettings().withTouchLimit(5);
+      putDown(5);
+      advance(hold);
+      expect(c.phase, GamePhase.result);
+      for (var i = 1; i <= 5; i++) {
+        c.pointerCancel(i);
+      }
+      expect(c.phase, GamePhase.finishing);
+      expect(c.showTooManyFingers, isTrue);
+    });
+  });
 }
