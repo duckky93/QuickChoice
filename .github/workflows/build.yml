@@ -54,6 +54,16 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      # Unsigned build: proves the iOS app compiles. Signing for TestFlight /
-      # App Store needs an Apple Developer account (see README).
+      # Unsigned build. The .ipa can be signed and installed with a free
+      # Apple ID by a sideloading tool such as Sideloadly (see README);
+      # TestFlight / App Store need an Apple Developer account.
       - run: flutter build ios --release --no-codesign
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/
+          cd build/ipa && zip -qry QuickChoice-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quickchoice-ios-unsigned-ipa
+          path: build/ipa/QuickChoice-unsigned.ipa

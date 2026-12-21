@@ -46,7 +46,18 @@ Trước khi phát hành:
 - **Android**: hiện bản release đang ký bằng debug key. Tạo keystore và cấu hình `signingConfigs` trong `android/app/build.gradle.kts` (xem hướng dẫn [Build and release an Android app](https://docs.flutter.dev/deployment/android)).
 - **iOS**: mở `ios/Runner.xcworkspace` trong Xcode, chọn Team (Apple Developer account) ở mục *Signing & Capabilities* (xem [Build and release an iOS app](https://docs.flutter.dev/deployment/ios)).
 
-CI (`.github/workflows/build.yml`) chạy format, analyze, test, build APK (Ubuntu) và build iOS không ký (macOS) trên mỗi PR và mỗi lần push lên `main`.
+CI (`.github/workflows/build.yml`) chạy format, analyze, test, build APK (Ubuntu) và build iOS không ký (macOS) trên mỗi PR và mỗi lần push lên `main`. Mỗi lần chạy xuất 2 artifact: `quickchoice-android-apk` và `quickchoice-ios-unsigned-ipa`.
+
+## Cài lên iPhone không cần Xcode
+
+File `.ipa` do CI build chưa được ký, nên iPhone chưa chạy được ngay. Có thể tự ký bằng Apple ID miễn phí và cài qua [Sideloadly](https://sideloadly.io), có bản cho Mac và Windows:
+
+1. Tải artifact `quickchoice-ios-unsigned-ipa` từ trang workflow run trên GitHub Actions rồi giải nén để lấy `QuickChoice-unsigned.ipa`.
+2. Cắm iPhone vào máy tính và bấm **Tin cậy** trên điện thoại. Trên Windows cần cài iTunes và iCloud bản tải từ trang Apple, không dùng bản Microsoft Store.
+3. Mở Sideloadly, kéo file `.ipa` vào, nhập Apple ID rồi bấm **Start**. Nên dùng một Apple ID phụ, không dùng tài khoản chính.
+4. Trên iPhone (iOS 16+): bật **Cài đặt → Quyền riêng tư & Bảo mật → Chế độ nhà phát triển**. Sau đó vào **Cài đặt → Cài đặt chung → Quản lý VPN & Thiết bị**, chọn Apple ID vừa dùng và bấm **Tin cậy**.
+
+Với Apple ID miễn phí, app chạy được 7 ngày. Hết hạn thì cài lại bằng Sideloadly.
 
 ## App icon
 
