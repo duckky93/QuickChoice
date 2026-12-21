@@ -1,0 +1,67 @@
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:quick_choice/main.dart';
+import 'package:quick_choice/src/game/choice.dart';
+import 'package:quick_choice/src/game/game_controller.dart';
+import 'package:quick_choice/src/game/game_settings.dart';
+import 'package:quick_choice/src/ui/chooser_screen.dart';
+
+void main() {
+  testWidgets('app starts on the idle screen with the settings bar', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const QuickChoiceApp());
+    expect(find.text('Choose'), findsOneWidget);
+    expect(find.text('Teams'), findsOneWidget);
+    expect(find.text('Order'), findsOneWidget);
+    expect(find.textContaining('One will be chosen'), findsOneWidget);
+  });
+
+  testWidgets('settings bar switches mode and steps the count', (tester) async {
+    final controller = GameController();
+    await tester.pumpWidget(
+      MaterialApp(home: ChooserScreen(controller: controller)),
+    );
+
+    await tester.tap(find.text('Teams'));
+    await tester.pump();
+    expect(controller.settings.mode, GameMode.teams);
+    expect(find.text('2 teams'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('More'));
+    await tester.pump();
+    expect(controller.settings.teams, 3);
+    expect(find.text('3 teams'), findsOneWidget);
+    expect(
+      controller.fingerCount,
+      0,
+      reason: 'taps on the settings bar are not fingers',
+    );
+  });
+
+  testWidgets('two held fingers produce a winner', (tester) async {
+    var time = Duration.zero;
+    final controller = GameController(clock: () => time, random: Random(1));
+    await tester.pumpWidget(
+      MaterialApp(home: ChooserScreen(controller: controller)),
+    );
+
+    final a = await tester.startGesture(const Offset(100, 400), pointer: 1);
+    final b = await tester.startGesture(const Offset(300, 500), pointer: 2);
+    expect(controller.fingerCount, 2);
+
+    time += controller.holdDuration;
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(controller.phase, GamePhase.result);
+    expect(controller.result, isA<WinnersResult>());
+
+    await a.up();
+    await b.up();
+    expect(controller.phase, GamePhase.finishing);
+    time += controller.finishDuration;
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(controller.phase, GamePhase.idle);
+  });
+}

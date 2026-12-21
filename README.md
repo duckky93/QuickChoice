@@ -1,1 +1,71 @@
 # QuickChoice
+
+Game "finger chooser" kiểu Chwazi, viết bằng Flutter, build cho **iOS** và **Android** từ một codebase.
+
+Mọi người cùng đặt một ngón tay lên màn hình. Khi không ai thêm hoặc nhấc ngón tay trong 2,5 giây, app sẽ quyết định ngẫu nhiên:
+
+| Chế độ | Kết quả |
+| --- | --- |
+| **Choose** | Chọn 1–5 người thắng. Nếu chỉ có 1 người, màu của người đó tràn ra cả màn hình. |
+| **Teams** | Chia thành 2–5 đội cân bằng, mỗi ngón đổi sang màu và số của đội. |
+| **Order** | Xếp thứ tự ngẫu nhiên 1…n, các số hiện lần lượt. |
+
+Nhấc hết ngón tay ra để bắt đầu vòng mới. Ai chạm vào sau khi đã có kết quả sẽ không được tính.
+
+## Yêu cầu
+
+- Flutter 3.50.3 (stable) trở lên, Dart 3.14
+- Android: Android SDK 36, JDK 17+ (Android Studio đã có sẵn)
+- iOS: máy Mac có Xcode và CocoaPods
+
+## Chạy app
+
+```bash
+flutter pub get
+flutter run            # chạy trên thiết bị / emulator đang kết nối
+```
+
+Multi-touch cần thử trên **máy thật**. Simulator / emulator chỉ giả lập được 2 ngón.
+
+## Build
+
+```bash
+# Android
+flutter build apk --release          # APK để cài trực tiếp
+flutter build appbundle --release    # AAB để đưa lên Google Play
+
+# iOS (trên Mac)
+flutter build ios --release          # sau đó Archive trong Xcode
+flutter build ipa --release          # IPA cho TestFlight / App Store
+```
+
+Trước khi phát hành:
+
+- **Android**: hiện bản release đang ký bằng debug key. Tạo keystore và cấu hình `signingConfigs` trong `android/app/build.gradle.kts` (xem hướng dẫn [Build and release an Android app](https://docs.flutter.dev/deployment/android)). Đổi `applicationId` (`com.quickchoice.quick_choice`) nếu cần.
+- **iOS**: mở `ios/Runner.xcworkspace` trong Xcode, chọn Team (Apple Developer account) và Bundle Identifier ở mục *Signing & Capabilities* (xem [Build and release an iOS app](https://docs.flutter.dev/deployment/ios)).
+
+CI (`.github/workflows/build.yml`) chạy format, analyze, test, build APK (Ubuntu) và build iOS không ký (macOS) trên mỗi PR và mỗi lần push lên `main`.
+
+## Cấu trúc
+
+```
+lib/
+  main.dart                     # Entry point, theme, chế độ full màn hình
+  src/game/
+    game_settings.dart          # Chế độ chơi, số người thắng / số đội
+    choice.dart                 # Logic chọn ngẫu nhiên (pure, dễ test)
+    game_controller.dart        # State machine: idle → waiting → result → finishing
+    palette.dart                # Màu ngón tay và màu đội
+  src/ui/
+    chooser_screen.dart         # Màn hình chơi: nhận multi-touch, haptic, overlay
+    finger_painter.dart         # CustomPainter vẽ ngón tay, vòng đếm ngược, kết quả
+    settings_bar.dart           # Chọn chế độ và số lượng
+test/                           # Unit test logic, controller và widget test
+```
+
+`GameController` lấy thời gian từ một `clock` được truyền vào, nên toàn bộ luồng chơi được test mà không phải chờ thật.
+
+```bash
+flutter analyze
+flutter test
+```
