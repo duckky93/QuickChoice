@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+  <radialGradient id="bg" cx="50%" cy="54%" r="72%">
+    <stop offset="0" stop-color="#4a1590"/>
+    <stop offset="0.45" stop-color="#1d0846"/>
+    <stop offset="1" stop-color="#07021a"/>
+  </radialGradient>
+  <radialGradient id="rayfade" cx="0" cy="0" r="1" gradientUnits="objectBoundingBox">
+    <stop offset="0" stop-color="#fff" stop-opacity="1"/>
+    <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="raymaskg" gradientUnits="userSpaceOnUse" cx="512" cy="558.8" r="620">
+    <stop offset="0.15" stop-color="#fff" stop-opacity="1"/>
+    <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </radialGradient>
+  <mask id="raymask"><rect width="1024" height="1024" fill="url(#raymaskg)"/></mask>
+  <radialGradient id="core" cx="40%" cy="35%" r="75%">
+    <stop offset="0" stop-color="#ff9db4"/>
+    <stop offset="0.55" stop-color="#ff3b6b"/>
+    <stop offset="1" stop-color="#d4114a"/>
+  </radialGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#fff2a8"/>
+    <stop offset="0.45" stop-color="#ffcf3a"/>
+    <stop offset="1" stop-color="#f59a00"/>
+  </linearGradient>
+  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+    <feGaussianBlur stdDeviation="38"/>
+  </filter>
+  <filter id="softglow" x="-50%" y="-50%" width="200%" height="200%">
+    <feGaussianBlur stdDeviation="14"/>
+  </filter>
+  <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+    <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000" flood-opacity="0.45"/>
+  </filter>
+</defs><rect width="1024" height="1024" fill="url(#bg)"/><g mask="url(#raymask)" opacity="0.10"><path d="M512 558.8 L1412 558.8 L1400.919506535624 699.5910185362077 Z" fill="#fff"/><path d="M512 558.8 L1357.7233587073176 866.6181289931018 L1299.1577364254563 995.1286582217033 Z" fill="#fff"/><path d="M512 558.8 L1201.4399988070802 1137.3088487178852 L1102.4531260914564 1238.0386222004947 Z" fill="#fff"/><path d="M512 558.8 L962.0000000000001 1338.2228634059948 L834.5311545907703 1399.0223838474815 Z" fill="#fff"/><path d="M512 558.8 L668.2833599002374 1445.1269777109871 L527.7071657935552 1458.662925640752 Z" fill="#fff"/><path d="M512 558.8 L355.7166400997627 1445.1269777109871 L218.98866098855905 1409.766718039385 Z" fill="#fff"/><path d="M512 558.8 L62.00000000000023 1338.2228634059948 L-54.388351944853525 1258.2313653112737 Z" fill="#fff"/><path d="M512 558.8 L-177.4399988070801 1137.3088487178854 L-259.450570631901 1022.334267419049 Z" fill="#fff"/><path d="M512 558.8 L-333.7233587073175 866.6181289931019 L-371.46446510289763 730.5280958388904 Z" fill="#fff"/><path d="M512 558.8 L-388 558.8000000000001 L-376.919506535624 418.00898146379234 Z" fill="#fff"/><path d="M512 558.8 L-333.72335870731763 250.9818710068982 L-275.1577364254563 122.47134177829668 Z" fill="#fff"/><path d="M512 558.8 L-177.43999880708031 -19.708848717885417 L-78.45312609145651 -120.43862220049482 Z" fill="#fff"/><path d="M512 558.8 L61.9999999999996 -220.62286340599474 L189.46884540922935 -281.42238384748157 Z" fill="#fff"/><path d="M512 558.8 L355.7166400997627 -327.52697771098724 L496.29283420644487 -341.06292564075216 Z" fill="#fff"/><path d="M512 558.8 L668.283359900237 -327.52697771098735 L805.0113390114407 -292.1667180393853 Z" fill="#fff"/><path d="M512 558.8 L962.0000000000001 -220.62286340599474 L1078.3883519448536 -140.63136531127373 Z" fill="#fff"/><path d="M512 558.8 L1201.43999880708 -19.708848717885644 L1283.450570631901 95.2657325809509 Z" fill="#fff"/><path d="M512 558.8 L1357.7233587073174 250.98187100689745 L1395.4644651028975 387.071904161109 Z" fill="#fff"/></g></svg>

@@ -1,1 +1,97 @@
 # QuickChoice
+
+Game "finger chooser" kiểu Chwazi, viết bằng Flutter, build cho **iOS** và **Android** từ một codebase.
+
+Mọi người cùng đặt một ngón tay lên màn hình. Khi không ai thêm hoặc nhấc ngón tay trong 2,5 giây, app sẽ quyết định ngẫu nhiên:
+
+| Chế độ | Kết quả |
+| --- | --- |
+| **Choose** | Chọn 1–5 người thắng. Nếu chỉ có 1 người, màu của người đó tràn ra cả màn hình. |
+| **Teams** | Chia thành 2–5 đội cân bằng, mỗi ngón đổi sang màu và số của đội. |
+| **Order** | Xếp thứ tự ngẫu nhiên 1…n, các số hiện lần lượt. |
+
+Nhấc hết ngón tay ra để bắt đầu vòng mới. Ai chạm vào sau khi đã có kết quả sẽ không được tính.
+
+**iPhone chỉ nhận tối đa 5 ngón cùng lúc**: đây là giới hạn của iOS, và ngón thứ 6 làm iOS hủy tất cả các điểm chạm. Vì vậy trên iPhone, chế độ Choose chỉ cho chọn tối đa 4 người thắng, và app hiện thông báo khi iOS hủy hết 5 điểm chạm. iPad (11 ngón) và Android (đa số 10 ngón) không bị giới hạn này.
+
+## Yêu cầu
+
+- Flutter 3.50.3 (stable) trở lên, Dart 3.14
+- Android: Android SDK 36, JDK 17+ (Android Studio đã có sẵn)
+- iOS: máy Mac có Xcode và CocoaPods
+
+## Chạy app
+
+```bash
+flutter pub get
+flutter run            # chạy trên thiết bị / emulator đang kết nối
+```
+
+Multi-touch cần thử trên **máy thật**. Simulator / emulator chỉ giả lập được 2 ngón.
+
+## Build
+
+```bash
+# Android
+flutter build apk --release          # APK để cài trực tiếp
+flutter build appbundle --release    # AAB để đưa lên Google Play
+
+# iOS (trên Mac)
+flutter build ios --release          # sau đó Archive trong Xcode
+flutter build ipa --release          # IPA cho TestFlight / App Store
+```
+
+Package name: `duckky.lab.quickchoice`, dùng chung cho Android (`applicationId`, `namespace`) và iOS (Bundle Identifier).
+
+Trước khi phát hành:
+
+- **Android**: hiện bản release đang ký bằng debug key. Tạo keystore và cấu hình `signingConfigs` trong `android/app/build.gradle.kts` (xem hướng dẫn [Build and release an Android app](https://docs.flutter.dev/deployment/android)).
+- **iOS**: mở `ios/Runner.xcworkspace` trong Xcode, chọn Team (Apple Developer account) ở mục *Signing & Capabilities* (xem [Build and release an iOS app](https://docs.flutter.dev/deployment/ios)).
+
+CI (`.github/workflows/build.yml`) chạy format, analyze, test, build APK (Ubuntu) và build iOS không ký (macOS) trên mỗi PR và mỗi lần push lên `main`. Mỗi lần chạy xuất 2 artifact: `quickchoice-android-apk` và `quickchoice-ios-unsigned-ipa`.
+
+## Cài lên iPhone không cần Xcode
+
+File `.ipa` do CI build chưa được ký, nên iPhone chưa chạy được ngay. Có thể tự ký bằng Apple ID miễn phí và cài qua [Sideloadly](https://sideloadly.io), có bản cho Mac và Windows:
+
+1. Tải artifact `quickchoice-ios-unsigned-ipa` từ trang workflow run trên GitHub Actions rồi giải nén để lấy `QuickChoice-unsigned.ipa`.
+2. Cắm iPhone vào máy tính và bấm **Tin cậy** trên điện thoại. Trên Windows cần cài iTunes và iCloud bản tải từ trang Apple, không dùng bản Microsoft Store.
+3. Mở Sideloadly, kéo file `.ipa` vào, nhập Apple ID rồi bấm **Start**. Nên dùng một Apple ID phụ, không dùng tài khoản chính.
+4. Trên iPhone (iOS 16+): bật **Cài đặt → Quyền riêng tư & Bảo mật → Chế độ nhà phát triển**. Sau đó vào **Cài đặt → Cài đặt chung → Quản lý VPN & Thiết bị**, chọn Apple ID vừa dùng và bấm **Tin cậy**.
+
+Với Apple ID miễn phí, app chạy được 7 ngày. Hết hạn thì cài lại bằng Sideloadly.
+
+## App icon
+
+File gốc nằm trong `assets/icon/`: `icon.svg` là icon đầy đủ (iOS, Android cũ, ảnh store), còn `icon_foreground.svg` và `icon_background.svg` là 2 lớp của adaptive icon (Android 8+). Hình ở lớp foreground nằm gọn trong vùng an toàn, nên không bị cắt dù launcher dùng mặt nạ tròn hay vuông bo góc.
+
+Muốn đổi icon: sửa file SVG, xuất lại PNG 1024×1024 cùng tên, rồi chạy:
+
+```bash
+dart run flutter_launcher_icons
+git checkout ios/Runner.xcodeproj/project.pbxproj   # bỏ thay đổi sai của tool (xem flutter_launcher_icons.yaml)
+```
+
+## Cấu trúc
+
+```
+lib/
+  main.dart                     # Entry point, theme, chế độ full màn hình
+  src/game/
+    game_settings.dart          # Chế độ chơi, số người thắng / số đội
+    choice.dart                 # Logic chọn ngẫu nhiên (pure, dễ test)
+    game_controller.dart        # State machine: idle → waiting → result → finishing
+    palette.dart                # Màu ngón tay và màu đội
+  src/ui/
+    chooser_screen.dart         # Màn hình chơi: nhận multi-touch, haptic, overlay
+    finger_painter.dart         # CustomPainter vẽ ngón tay, vòng đếm ngược, kết quả
+    settings_bar.dart           # Chọn chế độ và số lượng
+test/                           # Unit test logic, controller và widget test
+```
+
+`GameController` lấy thời gian từ một `clock` được truyền vào, nên toàn bộ luồng chơi được test mà không phải chờ thật.
+
+```bash
+flutter analyze
+flutter test
+```
