@@ -1,4 +1,4 @@
-package com.quickchoice.quick_choice
+package duckky.lab.quickchoice
 
 import io.flutter.embedding.android.FlutterActivity
 

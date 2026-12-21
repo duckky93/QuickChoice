@@ -39,10 +39,12 @@ flutter build ios --release          # sau đó Archive trong Xcode
 flutter build ipa --release          # IPA cho TestFlight / App Store
 ```
 
+Package name: `duckky.lab.quickchoice`, dùng chung cho Android (`applicationId`, `namespace`) và iOS (Bundle Identifier).
+
 Trước khi phát hành:
 
-- **Android**: hiện bản release đang ký bằng debug key. Tạo keystore và cấu hình `signingConfigs` trong `android/app/build.gradle.kts` (xem hướng dẫn [Build and release an Android app](https://docs.flutter.dev/deployment/android)). Đổi `applicationId` (`com.quickchoice.quick_choice`) nếu cần.
-- **iOS**: mở `ios/Runner.xcworkspace` trong Xcode, chọn Team (Apple Developer account) và Bundle Identifier ở mục *Signing & Capabilities* (xem [Build and release an iOS app](https://docs.flutter.dev/deployment/ios)).
+- **Android**: hiện bản release đang ký bằng debug key. Tạo keystore và cấu hình `signingConfigs` trong `android/app/build.gradle.kts` (xem hướng dẫn [Build and release an Android app](https://docs.flutter.dev/deployment/android)).
+- **iOS**: mở `ios/Runner.xcworkspace` trong Xcode, chọn Team (Apple Developer account) ở mục *Signing & Capabilities* (xem [Build and release an iOS app](https://docs.flutter.dev/deployment/ios)).
 
 CI (`.github/workflows/build.yml`) chạy format, analyze, test, build APK (Ubuntu) và build iOS không ký (macOS) trên mỗi PR và mỗi lần push lên `main`.
 
