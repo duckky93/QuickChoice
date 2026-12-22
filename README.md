@@ -17,7 +17,7 @@ Nhấc hết ngón tay ra để bắt đầu vòng mới. Ai chạm vào sau khi
 ## Yêu cầu
 
 - Flutter 3.50.3 (stable) trở lên, Dart 3.14
-- Android: Android SDK 36, JDK 17+ (Android Studio đã có sẵn)
+- Android: Android SDK 36, JDK 21+ (lint của bản release lỗi trên JDK 17)
 - iOS: máy Mac có Xcode và CocoaPods
 
 ## Chạy app
