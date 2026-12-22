@@ -45,10 +45,41 @@ Package name: `duckky.lab.quickchoice`, dùng chung cho Android (`applicationId`
 
 Trước khi phát hành:
 
-- **Android**: hiện bản release đang ký bằng debug key. Tạo keystore và cấu hình `signingConfigs` trong `android/app/build.gradle.kts` (xem hướng dẫn [Build and release an Android app](https://docs.flutter.dev/deployment/android)).
+- **Android**: xem [Phát hành lên Google Play](#phát-hành-lên-google-play).
 - **iOS**: mở `ios/Runner.xcworkspace` trong Xcode, chọn Team (Apple Developer account) ở mục *Signing & Capabilities* (xem [Build and release an iOS app](https://docs.flutter.dev/deployment/ios)).
 
-CI (`.github/workflows/build.yml`) chạy format, analyze, test, build APK (Ubuntu) và build iOS không ký (macOS) trên mỗi PR và mỗi lần push lên `main`. Mỗi lần chạy xuất 2 artifact: `quickchoice-android-apk` và `quickchoice-ios-unsigned-ipa`.
+CI (`.github/workflows/build.yml`) chạy format, analyze, test, build APK và AAB (Ubuntu) và build iOS không ký (macOS) trên mỗi PR và mỗi lần push lên `main`. Mỗi lần chạy xuất 2 artifact: `quickchoice-android-apk` và `quickchoice-ios-unsigned-ipa`.
+
+## Phát hành lên Google Play
+
+Làm một lần:
+
+1. Tạo upload key. **Sao lưu file `.jks` và mật khẩu**, không đưa lên git. Nếu máy không có `keytool`, dùng bản đi kèm Android Studio: `/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/keytool`.
+
+   ```bash
+   keytool -genkeypair -v -keystore ~/quickchoice-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+   ```
+
+2. Tạo file `android/key.properties` (đã được gitignore), `storeFile` là đường dẫn đầy đủ:
+
+   ```properties
+   storeFile=/Users/<ten-ban>/quickchoice-upload.jks
+   storePassword=<mat-khau>
+   keyAlias=upload
+   keyPassword=<mat-khau>
+   ```
+
+3. Điền App ID (có dấu `~`) và Ad unit ID interstitial (có dấu `/`) của Android vào `store/play.json`. Hai ID này không phải thông tin bí mật, có thể commit.
+
+Mỗi lần nộp bản mới, tăng số sau dấu `+` của `version` trong `pubspec.yaml` (Google Play không nhận lại số đã dùng), rồi chạy:
+
+```bash
+tool/build_play.sh
+```
+
+Script dừng lại nếu thiếu key hoặc ID, và in đường dẫn file `.aab` để tải lên Play Console. Chưa có ID AdMob mà muốn nộp bản thử nghiệm thì thêm `--test-ads`.
+
+Khi đã có `key.properties`, `flutter run --release` cũng ký bằng upload key, nên phải gỡ bản cũ (ký bằng debug key) khỏi máy trước khi cài.
 
 ## Cài lên iPhone không cần Xcode
 
@@ -80,19 +111,22 @@ flutter run --release --dart-define=ADS_EVERY_ROUND=true
 
 Không build được trên máy mình thì vào tab **Actions → Build → Run workflow** trên GitHub, chọn branch và tick `ads_every_round`: CI build APK và IPA ở chế độ này, đồng thời thử tải quảng cáo trên iPhone giả lập.
 
-Hiện app dùng **ID thử nghiệm của Google**, luôn trả về quảng cáo mẫu và không sinh doanh thu. Trước khi phát hành, thay bằng ID của bạn trong AdMob console:
+Nút hình khiên cạnh phần chỉnh số người mở phần quyền riêng tư của app. Ở khu vực có luật yêu cầu, trong đó có thêm nút **Ad privacy choices** để đổi lựa chọn đồng ý.
+
+Mặc định app dùng **ID thử nghiệm của Google**, luôn trả về quảng cáo mẫu và không sinh doanh thu, nên tự chạy app không ảnh hưởng tài khoản AdMob. ID thật khai báo ở:
 
 | ID | File |
 | --- | --- |
-| App ID Android | `android/app/src/main/AndroidManifest.xml` (`com.google.android.gms.ads.APPLICATION_ID`) |
+| Android (App ID và Ad unit ID) | `store/play.json`, chỉ dùng khi build bằng `tool/build_play.sh` |
 | App ID iOS | `ios/Runner/Info.plist` (`GADApplicationIdentifier`) |
-| Ad unit ID interstitial (Android và iOS) | `lib/src/ads/ad_config.dart` |
+| Ad unit ID iOS | `lib/src/ads/ad_config.dart` |
 
 Cần làm thêm trước khi phát hành:
 
 - Tạo thông báo xin đồng ý (GDPR) trong AdMob console, mục Privacy & messaging.
 - Cập nhật danh sách `SKAdNetworkItems` trong `Info.plist` theo [danh sách của Google](https://developers.google.com/admob/ios/privacy/strategies).
 - Khai báo có quảng cáo và dữ liệu thu thập trên Google Play (Data safety) và App Store (App Privacy).
+- Khai báo link chính sách quyền riêng tư: <https://duckky93.github.io/QuickChoice/privacy.html>. Nội dung nằm ở `docs/privacy.html`, đăng bằng GitHub Pages (Settings → Pages, branch `main`, thư mục `/docs`). Khi app thu thập thêm dữ liệu thì phải cập nhật trang này và hộp thoại Privacy trong app.
 
 ## App icon
 

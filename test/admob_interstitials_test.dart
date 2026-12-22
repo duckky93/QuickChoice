@@ -1,19 +1,31 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:quick_choice/src/ads/admob_interstitials.dart';
+
+class _FakeAd extends Fake implements InterstitialAd {
+  bool disposed = false;
+
+  @override
+  Future<void> dispose() async => disposed = true;
+}
 
 void main() {
   late List<String> calls;
   late Future<bool> Function() consent;
   late Future<void> Function() initialize;
+  late void Function(InterstitialAd ad) finishLoad;
   late void Function(Object error) failLoad;
+  late int consentUpdates;
   late AdMobInterstitials ads;
 
   setUp(() {
     calls = [];
+    consentUpdates = 0;
     consent = () async => true;
     initialize = () async {};
     ads = AdMobInterstitials(
       adUnitId: 'test',
+      onConsentUpdated: () => consentUpdates++,
       gatherConsent: () {
         calls.add('consent');
         return consent();
@@ -24,6 +36,7 @@ void main() {
       },
       load: ({required onLoaded, required onFailed}) {
         calls.add('load');
+        finishLoad = onLoaded;
         failLoad = onFailed;
       },
     );
@@ -75,5 +88,25 @@ void main() {
     ads.preload();
     await pumpEventQueue();
     expect(calls, ['consent', 'init', 'load']);
+  });
+
+  test('reports every consent check, also without consent', () async {
+    consent = () async => false;
+    await ads.start();
+    expect(consentUpdates, 1);
+    consent = () async => true;
+    await ads.start();
+    expect(consentUpdates, 2);
+  });
+
+  test('a consent change replaces the ad loaded before it', () async {
+    await ads.start();
+    final old = _FakeAd();
+    finishLoad(old);
+    expect(ads.isReady, isTrue);
+    ads.consentChanged();
+    expect(old.disposed, isTrue);
+    expect(ads.isReady, isFalse);
+    expect(calls.where((c) => c == 'load'), hasLength(2));
   });
 }
