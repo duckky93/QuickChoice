@@ -3,10 +3,14 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:quick_choice/main.dart';
+import 'package:quick_choice/src/ads/ad_controller.dart';
+import 'package:quick_choice/src/ads/ad_policy.dart';
 import 'package:quick_choice/src/game/choice.dart';
 import 'package:quick_choice/src/game/game_controller.dart';
 import 'package:quick_choice/src/game/game_settings.dart';
 import 'package:quick_choice/src/ui/chooser_screen.dart';
+
+import 'fakes/fake_ads.dart';
 
 void main() {
   testWidgets('app starts on the idle screen with the settings bar', (
@@ -115,4 +119,44 @@ void main() {
     await tester.pump(const Duration(milliseconds: 16));
     expect(find.textContaining('only track 5 fingers'), findsNothing);
   }, variant: iOS);
+
+  testWidgets('a due ad covers the screen after a round and blocks touches', (
+    tester,
+  ) async {
+    var time = const Duration(minutes: 10);
+    final ads = FakeAds();
+    final adController = AdController(
+      ads: ads,
+      policy: AdPolicy(
+        roundsBetweenAds: 1,
+        minInterval: Duration.zero,
+        clock: () => time,
+      ),
+    );
+    final controller = GameController(clock: () => time, random: Random(1));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChooserScreen(controller: controller, adController: adController),
+      ),
+    );
+
+    final a = await tester.startGesture(const Offset(100, 400), pointer: 1);
+    final b = await tester.startGesture(const Offset(300, 500), pointer: 2);
+    time += controller.holdDuration;
+    await tester.pump(const Duration(milliseconds: 16));
+    await a.up();
+    await b.up();
+    await tester.pump();
+    expect(find.text('Short ad break'), findsOneWidget);
+
+    await tester.tapAt(const Offset(200, 300));
+    expect(controller.fingerCount, 2, reason: 'no new finger joined');
+    expect(controller.phase, GamePhase.finishing);
+
+    await tester.pump(adController.noticeDuration);
+    expect(ads.shows, 1);
+    ads.close();
+    await tester.pump();
+    expect(find.text('Short ad break'), findsNothing);
+  });
 }

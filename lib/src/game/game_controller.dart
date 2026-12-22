@@ -22,7 +22,15 @@ enum GamePhase {
   finishing,
 }
 
-enum GameEvent { fingerAdded, fingerRemoved, chosen, tooManyFingers }
+enum GameEvent {
+  fingerAdded,
+  fingerRemoved,
+  chosen,
+  tooManyFingers,
+
+  /// Everyone lifted their fingers after a result: a natural break.
+  roundFinished,
+}
 
 class Finger {
   Finger({
@@ -79,6 +87,21 @@ class GameController extends ChangeNotifier {
   /// Cancels this close together count as one burst.
   static const Duration _cancelBurstWindow = Duration(milliseconds: 100);
   final void Function(GameEvent event)? onEvent;
+  final List<void Function(GameEvent event)> _eventListeners = [];
+
+  /// Also notifies [listener] of every [GameEvent], after [onEvent].
+  void addEventListener(void Function(GameEvent event) listener) =>
+      _eventListeners.add(listener);
+
+  void removeEventListener(void Function(GameEvent event) listener) =>
+      _eventListeners.remove(listener);
+
+  void _emit(GameEvent event) {
+    onEvent?.call(event);
+    for (final listener in List.of(_eventListeners)) {
+      listener(event);
+    }
+  }
 
   GameSettings _settings = const GameSettings();
   GamePhase _phase = GamePhase.idle;
@@ -146,7 +169,7 @@ class GameController extends ChangeNotifier {
     _down.add(id);
     _phase = GamePhase.waiting;
     _stableSince = t;
-    onEvent?.call(GameEvent.fingerAdded);
+    _emit(GameEvent.fingerAdded);
     notifyListeners();
   }
 
@@ -171,7 +194,7 @@ class GameController extends ChangeNotifier {
     final limit = _settings.touchLimit;
     if (limit != null && _down.isEmpty && _cancelBurst >= limit) {
       _tooManyFingersAt = t;
-      onEvent?.call(GameEvent.tooManyFingers);
+      _emit(GameEvent.tooManyFingers);
       notifyListeners();
     }
   }
@@ -185,12 +208,13 @@ class GameController extends ChangeNotifier {
         _ghosts.add(GhostFinger(finger, t));
         _stableSince = t;
         if (_fingers.isEmpty) _phase = GamePhase.idle;
-        onEvent?.call(GameEvent.fingerRemoved);
+        _emit(GameEvent.fingerRemoved);
       case GamePhase.result:
         // Keep showing the lifted finger's result until everyone lets go.
         if (_down.isEmpty) {
           _phase = GamePhase.finishing;
           _finishAt = t;
+          _emit(GameEvent.roundFinished);
         }
       case GamePhase.idle:
       case GamePhase.finishing:
@@ -209,7 +233,7 @@ class GameController extends ChangeNotifier {
           _result = decide(_fingers.keys.toList(), _settings, _random);
           _resultAt = t;
           _phase = GamePhase.result;
-          onEvent?.call(GameEvent.chosen);
+          _emit(GameEvent.chosen);
         }
       case GamePhase.finishing:
         if (t - _finishAt >= finishDuration) _reset();
