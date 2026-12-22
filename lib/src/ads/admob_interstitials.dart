@@ -21,6 +21,7 @@ class AdMobInterstitials implements InterstitialAds {
   /// tests.
   AdMobInterstitials({
     required String adUnitId,
+    this.onConsentUpdated,
     Future<bool> Function()? gatherConsent,
     Future<void> Function()? initialize,
     InterstitialLoader? load,
@@ -28,6 +29,8 @@ class AdMobInterstitials implements InterstitialAds {
        _initialize = initialize ?? MobileAds.instance.initialize,
        _load = load ?? _adMobLoader(adUnitId);
 
+  /// Called each time consent has been checked, whatever the outcome.
+  final void Function()? onConsentUpdated;
   final Future<bool> Function() _gatherConsent;
   final Future<void> Function() _initialize;
   final InterstitialLoader _load;
@@ -43,7 +46,9 @@ class AdMobInterstitials implements InterstitialAds {
     if (_started || _starting) return;
     _starting = true;
     try {
-      if (!await _gatherConsent()) {
+      final canRequestAds = await _gatherConsent();
+      onConsentUpdated?.call();
+      if (!canRequestAds) {
         _log('may not request ads yet; trying again after the next round');
         return;
       }
@@ -81,6 +86,14 @@ class AdMobInterstitials implements InterstitialAds {
         _log('load failed, trying again after the next round: $error');
       },
     );
+  }
+
+  /// Call after the player changed their consent: replaces a loaded ad,
+  /// which was requested under the old choice.
+  void consentChanged() {
+    _ad?.dispose();
+    _ad = null;
+    preload();
   }
 
   @override

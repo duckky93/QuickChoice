@@ -49,6 +49,9 @@ jobs:
         with:
           name: quickchoice-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+      # Only checks that the Google Play format builds. CI has no upload key;
+      # the bundle to submit comes from tool/build_play.sh.
+      - run: flutter build appbundle --release
 
   ios:
     needs: test

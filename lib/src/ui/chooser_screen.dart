@@ -5,20 +5,30 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../ads/ad_controller.dart';
+import '../ads/privacy_options.dart';
 import '../game/game_controller.dart';
 import '../game/game_settings.dart';
 import 'finger_painter.dart';
+import 'privacy_dialog.dart';
 import 'settings_bar.dart';
 
 /// The whole game: a full-screen multi-touch surface.
 class ChooserScreen extends StatefulWidget {
-  const ChooserScreen({super.key, this.controller, this.adController});
+  const ChooserScreen({
+    super.key,
+    this.controller,
+    this.adController,
+    this.privacyOptions,
+  });
 
   /// Injected by tests; the screen makes its own otherwise.
   final GameController? controller;
 
   /// Runs ad breaks between rounds; no ads when null.
   final AdController? adController;
+
+  /// Shows the privacy button; hidden when null.
+  final PrivacyOptions? privacyOptions;
 
   @override
   State<ChooserScreen> createState() => _ChooserScreenState();
@@ -108,7 +118,10 @@ class _ChooserScreenState extends State<ChooserScreen>
           ),
           ListenableBuilder(
             listenable: _controller,
-            builder: (context, _) => _Overlay(controller: _controller),
+            builder: (context, _) => _Overlay(
+              controller: _controller,
+              privacyOptions: widget.privacyOptions,
+            ),
           ),
           if (widget.adController case final ads?)
             ListenableBuilder(
@@ -124,9 +137,10 @@ class _ChooserScreenState extends State<ChooserScreen>
 
 /// The settings bar and hint text, shown while nobody is touching.
 class _Overlay extends StatelessWidget {
-  const _Overlay({required this.controller});
+  const _Overlay({required this.controller, this.privacyOptions});
 
   final GameController controller;
+  final PrivacyOptions? privacyOptions;
 
   @override
   Widget build(BuildContext context) {
@@ -178,6 +192,13 @@ class _Overlay extends StatelessWidget {
                 child: SettingsBar(
                   settings: settings,
                   onChanged: (value) => controller.settings = value,
+                  onPrivacy: switch (privacyOptions) {
+                    final options? => () => showDialog<void>(
+                      context: context,
+                      builder: (_) => PrivacyDialog(options: options),
+                    ),
+                    null => null,
+                  },
                 ),
               ),
             ),
