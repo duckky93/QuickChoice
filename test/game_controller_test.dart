@@ -196,4 +196,36 @@ void main() {
       expect(c.showTooManyFingers, isTrue);
     });
   });
+
+  test(
+    'roundFinished fires once, when the last finger lifts after a result',
+    () {
+      final seen = <GameEvent>[];
+      c.addEventListener(seen.add);
+      c.pointerDown(1, const Offset(10, 10));
+      c.pointerDown(2, const Offset(100, 100));
+      advance(hold);
+      c.pointerUp(1);
+      expect(seen, isNot(contains(GameEvent.roundFinished)));
+      c.pointerUp(2);
+      expect(seen.where((e) => e == GameEvent.roundFinished), hasLength(1));
+      advance(c.finishDuration);
+      expect(seen.where((e) => e == GameEvent.roundFinished), hasLength(1));
+      expect(
+        events,
+        contains(GameEvent.roundFinished),
+        reason: 'onEvent sees it too',
+      );
+    },
+  );
+
+  test('lifting fingers before a result is not a finished round', () {
+    final seen = <GameEvent>[];
+    c.addEventListener(seen.add);
+    c.pointerDown(1, const Offset(10, 10));
+    c.pointerDown(2, const Offset(100, 100));
+    c.pointerUp(1);
+    c.pointerUp(2);
+    expect(seen, isNot(contains(GameEvent.roundFinished)));
+  });
 }

@@ -4,6 +4,7 @@ import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../ads/ad_controller.dart';
 import '../game/game_controller.dart';
 import '../game/game_settings.dart';
 import 'finger_painter.dart';
@@ -11,10 +12,13 @@ import 'settings_bar.dart';
 
 /// The whole game: a full-screen multi-touch surface.
 class ChooserScreen extends StatefulWidget {
-  const ChooserScreen({super.key, this.controller});
+  const ChooserScreen({super.key, this.controller, this.adController});
 
   /// Injected by tests; the screen makes its own otherwise.
   final GameController? controller;
+
+  /// Runs ad breaks between rounds; no ads when null.
+  final AdController? adController;
 
   @override
   State<ChooserScreen> createState() => _ChooserScreenState();
@@ -39,7 +43,19 @@ class _ChooserScreenState extends State<ChooserScreen>
         HapticFeedback.heavyImpact();
       case GameEvent.tooManyFingers:
         HapticFeedback.vibrate();
+      case GameEvent.roundFinished:
+        break;
     }
+  }
+
+  void _onGameEvent(GameEvent event) {
+    if (event == GameEvent.roundFinished) widget.adController?.roundFinished();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addEventListener(_onGameEvent);
   }
 
   @override
@@ -63,6 +79,7 @@ class _ChooserScreenState extends State<ChooserScreen>
   @override
   void dispose() {
     _ticker.dispose();
+    _controller.removeEventListener(_onGameEvent);
     if (widget.controller == null) _controller.dispose();
     super.dispose();
   }
@@ -93,6 +110,12 @@ class _ChooserScreenState extends State<ChooserScreen>
             listenable: _controller,
             builder: (context, _) => _Overlay(controller: _controller),
           ),
+          if (widget.adController case final ads?)
+            ListenableBuilder(
+              listenable: ads,
+              builder: (context, _) =>
+                  ads.onBreak ? const _AdBreak() : const SizedBox.shrink(),
+            ),
         ],
       ),
     );
@@ -176,4 +199,46 @@ class _Overlay extends StatelessWidget {
     GameMode.order =>
       'Everyone put a finger on the screen.\nYou will be put in order.',
   };
+}
+
+/// Covers the screen before an interstitial: announces the break and
+/// swallows every touch, so the next round can't start under the ad.
+class _AdBreak extends StatelessWidget {
+  const _AdBreak();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Stack(
+      fit: StackFit.expand,
+      children: [
+        ModalBarrier(dismissible: false, color: Colors.black87),
+        Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox.square(
+                dimension: 28,
+                child: CircularProgressIndicator(strokeWidth: 3),
+              ),
+              SizedBox(height: 16),
+              Text(
+                'Short ad break',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              SizedBox(height: 4),
+              Text(
+                'The next round starts right after the ad.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white70, fontSize: 14),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }

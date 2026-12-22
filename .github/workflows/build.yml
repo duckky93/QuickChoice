@@ -5,9 +5,15 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      ads_every_round:
+        description: Ad test build (an ad after every round), and check ads on an iPhone simulator
+        type: boolean
+        default: false
 
 env:
   FLUTTER_VERSION: 3.50.3
+  ADS_DEFINE: ${{ inputs.ads_every_round && '--dart-define=ADS_EVERY_ROUND=true' || '' }}
 
 jobs:
   test:
@@ -32,13 +38,13 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - run: flutter build apk --release
+      - run: flutter build apk --release $ADS_DEFINE
       - uses: actions/upload-artifact@v4
         with:
           name: quickchoice-android-apk
@@ -57,7 +63,7 @@ jobs:
       # Unsigned build. The .ipa can be signed and installed with a free
       # Apple ID by a sideloading tool such as Sideloadly (see README);
       # TestFlight / App Store need an Apple Developer account.
-      - run: flutter build ios --release --no-codesign
+      - run: flutter build ios --release --no-codesign $ADS_DEFINE
       - name: Package unsigned IPA
         run: |
           mkdir -p build/ipa/Payload
@@ -67,3 +73,45 @@ jobs:
         with:
           name: quickchoice-ios-unsigned-ipa
           path: build/ipa/QuickChoice-unsigned.ipa
+
+  # Runs the app on a simulator until an ad has loaded, or reports the step
+  # it stopped at. Needs the real AdMob servers, so only on request.
+  ios-ads-check:
+    if: inputs.ads_every_round
+    needs: test
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Load an ad on an iPhone simulator
+        run: |
+          udid=$(xcrun simctl list devices available | grep -E '^ +iPhone' | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          flutter run --debug -d "$udid" $ADS_DEFINE > run.log 2>&1 &
+          pid=$!
+          for _ in $(seq 1 240); do
+            grep -qE '\[ads\] (interstitial ready|load failed|start failed|may not)' run.log && break
+            kill -0 "$pid" 2>/dev/null || break
+            sleep 5
+          done
+          sleep 5
+          xcrun simctl io "$udid" screenshot screen.png || true
+          kill "$pid" 2>/dev/null || true
+          echo "--- end of the flutter run log"
+          tail -40 run.log
+          echo "--- ads"
+          grep -F '[ads]' run.log || echo 'no [ads] lines'
+          grep -qF '[ads] interstitial ready' run.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-ads-check
+          path: |
+            run.log
+            screen.png

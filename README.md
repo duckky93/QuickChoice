@@ -17,7 +17,7 @@ Nhấc hết ngón tay ra để bắt đầu vòng mới. Ai chạm vào sau khi
 ## Yêu cầu
 
 - Flutter 3.50.3 (stable) trở lên, Dart 3.14
-- Android: Android SDK 36, JDK 17+ (Android Studio đã có sẵn)
+- Android: Android SDK 36, JDK 21+ (lint của bản release lỗi trên JDK 17)
 - iOS: máy Mac có Xcode và CocoaPods
 
 ## Chạy app
@@ -61,6 +61,39 @@ File `.ipa` do CI build chưa được ký, nên iPhone chưa chạy được ng
 
 Với Apple ID miễn phí, app chạy được 7 ngày. Hết hạn thì cài lại bằng Sideloadly.
 
+## Quảng cáo
+
+App dùng Google AdMob, chỉ có quảng cáo toàn màn hình (interstitial) **giữa các vòng chơi**. Không có banner, vì cả màn hình là vùng chơi và ngón tay rất dễ chạm nhầm vào quảng cáo.
+
+Cách hoạt động:
+
+- Quảng cáo chỉ hiện khi đã chơi ít nhất 4 vòng từ lần trước **và** cách lần trước (hoặc lúc mở app) ít nhất 2 phút. Chỉnh trong `AdPolicy` (`lib/src/ads/ad_policy.dart`).
+- Khi mọi người nhấc hết tay sau kết quả, app hiện "Short ad break" 2 giây và **không nhận chạm** trong lúc đó, rồi mới hiện quảng cáo. Nhờ vậy không ai vô tình bấm vào quảng cáo khi định chơi tiếp.
+- Nếu quảng cáo chưa tải xong thì bỏ qua, vòng chơi không bị chờ. App thử tải lại sau mỗi vòng, kể cả khi bước xin đồng ý hoặc khởi động SDK bị lỗi mạng.
+- Lần đầu mở app, người dùng ở khu vực có luật yêu cầu (GDPR...) sẽ thấy hộp thoại xin đồng ý (Google UMP). Chưa đồng ý thì app không yêu cầu quảng cáo.
+
+Để thử quảng cáo trên máy mà không phải chờ, bật chế độ hiện sau mỗi vòng. Các dòng `[ads]` trong terminal cho biết quảng cáo đang ở bước nào:
+
+```bash
+flutter run --release --dart-define=ADS_EVERY_ROUND=true
+```
+
+Không build được trên máy mình thì vào tab **Actions → Build → Run workflow** trên GitHub, chọn branch và tick `ads_every_round`: CI build APK và IPA ở chế độ này, đồng thời thử tải quảng cáo trên iPhone giả lập.
+
+Hiện app dùng **ID thử nghiệm của Google**, luôn trả về quảng cáo mẫu và không sinh doanh thu. Trước khi phát hành, thay bằng ID của bạn trong AdMob console:
+
+| ID | File |
+| --- | --- |
+| App ID Android | `android/app/src/main/AndroidManifest.xml` (`com.google.android.gms.ads.APPLICATION_ID`) |
+| App ID iOS | `ios/Runner/Info.plist` (`GADApplicationIdentifier`) |
+| Ad unit ID interstitial (Android và iOS) | `lib/src/ads/ad_config.dart` |
+
+Cần làm thêm trước khi phát hành:
+
+- Tạo thông báo xin đồng ý (GDPR) trong AdMob console, mục Privacy & messaging.
+- Cập nhật danh sách `SKAdNetworkItems` trong `Info.plist` theo [danh sách của Google](https://developers.google.com/admob/ios/privacy/strategies).
+- Khai báo có quảng cáo và dữ liệu thu thập trên Google Play (Data safety) và App Store (App Privacy).
+
 ## App icon
 
 File gốc nằm trong `assets/icon/`: `icon.svg` là icon đầy đủ (iOS, Android cũ, ảnh store), còn `icon_foreground.svg` và `icon_background.svg` là 2 lớp của adaptive icon (Android 8+). Hình ở lớp foreground nằm gọn trong vùng an toàn, nên không bị cắt dù launcher dùng mặt nạ tròn hay vuông bo góc.
@@ -82,6 +115,12 @@ lib/
     choice.dart                 # Logic chọn ngẫu nhiên (pure, dễ test)
     game_controller.dart        # State machine: idle → waiting → result → finishing
     palette.dart                # Màu ngón tay và màu đội
+  src/ads/
+    ad_policy.dart              # Khi nào được hiện quảng cáo (pure, dễ test)
+    ad_controller.dart          # Luồng nghỉ quảng cáo: thông báo → hiện → chơi tiếp
+    interstitial_ads.dart       # Interface nguồn quảng cáo, và NoAds
+    admob_interstitials.dart    # Cài đặt bằng google_mobile_ads, xin đồng ý (UMP)
+    ad_config.dart              # Ad unit ID
   src/ui/
     chooser_screen.dart         # Màn hình chơi: nhận multi-touch, haptic, overlay
     finger_painter.dart         # CustomPainter vẽ ngón tay, vòng đếm ngược, kết quả
