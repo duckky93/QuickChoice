@@ -126,6 +126,7 @@ Cần làm thêm trước khi phát hành:
 - Tạo thông báo xin đồng ý (GDPR) trong AdMob console, mục Privacy & messaging.
 - Cập nhật danh sách `SKAdNetworkItems` trong `Info.plist` theo [danh sách của Google](https://developers.google.com/admob/ios/privacy/strategies).
 - Khai báo có quảng cáo và dữ liệu thu thập trên Google Play (Data safety) và App Store (App Privacy).
+- Khai báo link chính sách quyền riêng tư: <https://duckky93.github.io/QuickChoice/privacy.html>. Nội dung nằm ở `docs/privacy.html`, đăng bằng GitHub Pages (Settings → Pages, branch `main`, thư mục `/docs`). Khi app thu thập thêm dữ liệu thì phải cập nhật trang này và hộp thoại Privacy trong app.
 
 ## App icon
 
