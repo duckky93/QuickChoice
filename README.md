@@ -78,6 +78,8 @@ Cách hoạt động:
 flutter run --release --dart-define=ADS_EVERY_ROUND=true
 ```
 
+Không build được trên máy mình thì vào tab **Actions → Build → Run workflow** trên GitHub, chọn branch và tick `ads_every_round`: CI build APK và IPA ở chế độ này, đồng thời thử tải quảng cáo trên iPhone giả lập.
+
 Hiện app dùng **ID thử nghiệm của Google**, luôn trả về quảng cáo mẫu và không sinh doanh thu. Trước khi phát hành, thay bằng ID của bạn trong AdMob console:
 
 | ID | File |
