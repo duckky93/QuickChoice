@@ -69,8 +69,14 @@ Cách hoạt động:
 
 - Quảng cáo chỉ hiện khi đã chơi ít nhất 4 vòng từ lần trước **và** cách lần trước (hoặc lúc mở app) ít nhất 2 phút. Chỉnh trong `AdPolicy` (`lib/src/ads/ad_policy.dart`).
 - Khi mọi người nhấc hết tay sau kết quả, app hiện "Short ad break" 2 giây và **không nhận chạm** trong lúc đó, rồi mới hiện quảng cáo. Nhờ vậy không ai vô tình bấm vào quảng cáo khi định chơi tiếp.
-- Nếu quảng cáo chưa tải xong thì bỏ qua, vòng chơi không bị chờ.
+- Nếu quảng cáo chưa tải xong thì bỏ qua, vòng chơi không bị chờ. App thử tải lại sau mỗi vòng, kể cả khi bước xin đồng ý hoặc khởi động SDK bị lỗi mạng.
 - Lần đầu mở app, người dùng ở khu vực có luật yêu cầu (GDPR...) sẽ thấy hộp thoại xin đồng ý (Google UMP). Chưa đồng ý thì app không yêu cầu quảng cáo.
+
+Để thử quảng cáo trên máy mà không phải chờ, bật chế độ hiện sau mỗi vòng. Các dòng `[ads]` trong terminal cho biết quảng cáo đang ở bước nào:
+
+```bash
+flutter run --release --dart-define=ADS_EVERY_ROUND=true
+```
 
 Hiện app dùng **ID thử nghiệm của Google**, luôn trả về quảng cáo mẫu và không sinh doanh thu. Trước khi phát hành, thay bằng ID của bạn trong AdMob console:
 

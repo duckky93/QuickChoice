@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'src/ads/ad_config.dart';
 import 'src/ads/ad_controller.dart';
-import 'src/ads/ad_policy.dart';
 import 'src/ads/admob_interstitials.dart';
 import 'src/ui/chooser_screen.dart';
 
@@ -23,7 +22,7 @@ void main() {
     // Consent (its form needs a visible app) and the first ad load in the
     // background, after the first frame; the game is playable at once.
     WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(ads.start()));
-    adController = AdController(ads: ads, policy: AdPolicy());
+    adController = AdController(ads: ads, policy: createAdPolicy());
   }
 
   runApp(QuickChoiceApp(adController: adController));

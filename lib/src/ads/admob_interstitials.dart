@@ -5,41 +5,57 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'interstitial_ads.dart';
 
+/// Loads one interstitial, then calls exactly one of the callbacks.
+typedef InterstitialLoader = void Function({
+  required void Function(InterstitialAd ad) onLoaded,
+  required void Function(Object error) onFailed,
+});
+
 /// Interstitials from Google AdMob, after asking for consent where the law
 /// requires it (Google's User Messaging Platform: GDPR and similar).
+///
+/// Every step can fail on a bad connection, so each [preload] picks up
+/// from wherever the last attempt stopped: consent, SDK start or ad load.
 class AdMobInterstitials implements InterstitialAds {
-  AdMobInterstitials({required this.adUnitId});
+  /// [gatherConsent], [initialize] and [load] stand in for the ad SDK in
+  /// tests.
+  AdMobInterstitials({
+    required String adUnitId,
+    Future<bool> Function()? gatherConsent,
+    Future<void> Function()? initialize,
+    InterstitialLoader? load,
+  }) : _gatherConsent = gatherConsent ?? _umpConsent,
+       _initialize = initialize ?? MobileAds.instance.initialize,
+       _load = load ?? _adMobLoader(adUnitId);
 
-  final String adUnitId;
+  final Future<bool> Function() _gatherConsent;
+  final Future<void> Function() _initialize;
+  final InterstitialLoader _load;
 
   InterstitialAd? _ad;
+  bool _starting = false;
+  bool _started = false;
   bool _loading = false;
-  bool _canRequestAds = false;
 
   /// Gathers consent, starts the SDK and loads the first ad. Without
-  /// consent no ad is ever requested.
+  /// consent no ad is ever requested. Does nothing if already started.
   Future<void> start() async {
-    _canRequestAds = await _gatherConsent();
-    if (!_canRequestAds) return;
-    await MobileAds.instance.initialize();
-    preload();
-  }
-
-  static Future<bool> _gatherConsent() {
-    final done = Completer<bool>();
-    Future<void> finish() async {
-      final canRequest = await ConsentInformation.instance.canRequestAds();
-      if (!done.isCompleted) done.complete(canRequest);
+    if (_started || _starting) return;
+    _starting = true;
+    try {
+      if (!await _gatherConsent()) {
+        _log('may not request ads yet; trying again after the next round');
+        return;
+      }
+      await _initialize();
+      _started = true;
+      _log('SDK started');
+    } catch (error) {
+      _log('start failed, trying again after the next round: $error');
+    } finally {
+      _starting = false;
     }
-
-    ConsentInformation.instance.requestConsentInfoUpdate(
-      ConsentRequestParameters(),
-      // Shows the consent form only where it is required.
-      () => ConsentForm.loadAndShowConsentFormIfRequired((_) => finish()),
-      // Offline or misconfigured: fall back to consent given before.
-      (_) => finish(),
-    );
-    return done.future;
+    if (_started) preload();
   }
 
   @override
@@ -47,22 +63,23 @@ class AdMobInterstitials implements InterstitialAds {
 
   @override
   void preload() {
-    if (!_canRequestAds || _ad != null || _loading) return;
+    if (!_started) {
+      unawaited(start());
+      return;
+    }
+    if (_ad != null || _loading) return;
     _loading = true;
-    InterstitialAd.load(
-      adUnitId: adUnitId,
-      request: const AdRequest(),
-      adLoadCallback: InterstitialAdLoadCallback(
-        onAdLoaded: (ad) {
-          _loading = false;
-          _ad = ad;
-        },
-        onAdFailedToLoad: (error) {
-          _loading = false;
-          // Tried again at the next round break.
-          debugPrint('Interstitial failed to load: $error');
-        },
-      ),
+    _log('loading an interstitial');
+    _load(
+      onLoaded: (ad) {
+        _loading = false;
+        _ad = ad;
+        _log('interstitial ready');
+      },
+      onFailed: (error) {
+        _loading = false;
+        _log('load failed, trying again after the next round: $error');
+      },
     );
   }
 
@@ -79,10 +96,43 @@ class AdMobInterstitials implements InterstitialAds {
       },
       onAdFailedToShowFullScreenContent: (ad, error) {
         ad.dispose();
+        _log('show failed: $error');
         closed.complete(false);
       },
     );
     ad.show();
     return closed.future;
   }
+
+  static Future<bool> _umpConsent() {
+    final done = Completer<bool>();
+    void finish(FormError? error) {
+      if (error != null) {
+        _log('consent error ${error.errorCode}: ${error.message}');
+      }
+      // After an error, this still allows ads if consent was settled before.
+      done.complete(ConsentInformation.instance.canRequestAds());
+    }
+
+    ConsentInformation.instance.requestConsentInfoUpdate(
+      ConsentRequestParameters(),
+      // Shows the consent form only where it is required.
+      () => ConsentForm.loadAndShowConsentFormIfRequired(finish),
+      finish,
+    );
+    return done.future;
+  }
+
+  static InterstitialLoader _adMobLoader(String adUnitId) =>
+      ({required onLoaded, required onFailed}) => InterstitialAd.load(
+        adUnitId: adUnitId,
+        request: const AdRequest(),
+        adLoadCallback: InterstitialAdLoadCallback(
+          onAdLoaded: onLoaded,
+          onAdFailedToLoad: onFailed,
+        ),
+      );
+
+  /// Shown by `flutter run`, in release mode too.
+  static void _log(String message) => debugPrint('[ads] $message');
 }

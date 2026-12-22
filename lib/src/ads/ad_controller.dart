@@ -32,11 +32,14 @@ class AdController extends ChangeNotifier {
   /// Call when everyone has lifted their fingers after a result.
   Future<void> roundFinished() async {
     policy.recordRound();
-    if (_onBreak || !policy.isDue) return;
+    if (_onBreak) return;
     if (!ads.isReady) {
+      // Retry after every round, not only when an ad is due, so a failed
+      // load has recovered by then.
       ads.preload();
       return;
     }
+    if (!policy.isDue) return;
     _setOnBreak(true);
     try {
       await _wait(noticeDuration);

@@ -1,5 +1,15 @@
 import 'package:flutter/foundation.dart' show TargetPlatform;
 
+import 'ad_policy.dart';
+
+/// Shows an ad after every round, to check ads on a device without waiting:
+/// `flutter run --release --dart-define=ADS_EVERY_ROUND=true`.
+const bool adsEveryRound = bool.fromEnvironment('ADS_EVERY_ROUND');
+
+AdPolicy createAdPolicy() => adsEveryRound
+    ? AdPolicy(roundsBetweenAds: 1, minInterval: Duration.zero)
+    : AdPolicy();
+
 /// AdMob ad unit for the between-rounds interstitial.
 ///
 /// These are Google's public test IDs: they always serve test ads and are

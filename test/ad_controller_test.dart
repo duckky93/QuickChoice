@@ -64,7 +64,7 @@ void main() {
       await controller.roundFinished();
       expect(controller.onBreak, isFalse);
       expect(ads.shows, 0);
-      expect(ads.preloads, 1);
+      expect(ads.preloads, 2, reason: 'retried after every round');
       expect(policy.isDue, isTrue, reason: 'the next round break tries again');
     },
   );
