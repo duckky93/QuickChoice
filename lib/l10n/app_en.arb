@@ -1,0 +1,76 @@
+{
+  "@@locale": "en",
+  "modeChoose": "Choose",
+  "modeTeams": "Teams",
+  "modeOrder": "Order",
+  "winners": "{count, plural, one{1 winner} other{{count} winners}}",
+  "@winners": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "teams": "{count, plural, other{{count} teams}}",
+  "@teams": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fewer": "Fewer",
+  "more": "More",
+  "settings": "Settings",
+  "hintChoose": "{count, plural, one{Everyone put a finger on the screen.\nOne will be chosen.} other{Everyone put a finger on the screen.\n{count} will be chosen.}}",
+  "@hintChoose": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hintTeams": "{count, plural, other{Everyone put a finger on the screen.\nYou will be split into {count} teams.}}",
+  "@hintTeams": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hintOrder": "Everyone put a finger on the screen.\nYou will be put in order.",
+  "hintMoreFingers": "{count, plural, other{Need at least {count} fingers}}",
+  "@hintMoreFingers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hintTouchLimit": "{count, plural, other{This phone can only track {count} fingers at once.\nPlay with {count} people or fewer.}}",
+  "@hintTouchLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adBreakTitle": "Short ad break",
+  "adBreakBody": "The next round starts right after the ad.",
+  "close": "Close",
+  "language": "Language",
+  "systemLanguage": "Same as device",
+  "fingerColors": "Finger colors",
+  "paletteNeon": "Neon",
+  "palettePastel": "Pastel",
+  "paletteJewel": "Jewel",
+  "paletteColorBlind": "Color-blind friendly",
+  "background": "Background",
+  "backgroundBlack": "Black",
+  "backgroundMidnight": "Midnight purple",
+  "backgroundNavy": "Navy",
+  "backgroundCharcoal": "Charcoal",
+  "privacy": "Privacy",
+  "adPrivacyChoices": "Ad privacy choices",
+  "privacyBody": "QuickChoice has no accounts, and its developer does not collect or store any data about you. Your touches and settings stay on this device.\n\nAds are provided by Google AdMob. To show and measure ads and prevent fraud, Google may collect your IP address (which can show your approximate location), device and advertising identifiers, how you interact with ads, and diagnostic information.\n\nHow Google uses this data:\npolicies.google.com/technologies/partner-sites\n\nYou can reset or delete your advertising ID in your device settings. Questions? Use the developer contact on the app's store page."
+}

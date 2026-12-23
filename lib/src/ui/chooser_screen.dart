@@ -4,22 +4,28 @@ import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../ads/ad_controller.dart';
 import '../ads/privacy_options.dart';
 import '../game/game_controller.dart';
 import '../game/game_settings.dart';
+import '../settings/app_preferences.dart';
 import 'finger_painter.dart';
-import 'privacy_dialog.dart';
 import 'settings_bar.dart';
+import 'settings_screen.dart';
 
 /// The whole game: a full-screen multi-touch surface.
 class ChooserScreen extends StatefulWidget {
   const ChooserScreen({
     super.key,
+    required this.preferences,
     this.controller,
     this.adController,
     this.privacyOptions,
   });
+
+  /// Colors to play with; the settings screen edits them.
+  final AppPreferences preferences;
 
   /// Injected by tests; the screen makes its own otherwise.
   final GameController? controller;
@@ -27,7 +33,7 @@ class ChooserScreen extends StatefulWidget {
   /// Runs ad breaks between rounds; no ads when null.
   final AdController? adController;
 
-  /// Shows the privacy button; hidden when null.
+  /// Adds the privacy entry to the settings; none when null.
   final PrivacyOptions? privacyOptions;
 
   @override
@@ -66,6 +72,30 @@ class _ChooserScreenState extends State<ChooserScreen>
   void initState() {
     super.initState();
     _controller.addEventListener(_onGameEvent);
+    widget.preferences.addListener(_applyPreferences);
+    _applyPreferences();
+  }
+
+  @override
+  void didUpdateWidget(ChooserScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.preferences == widget.preferences) return;
+    oldWidget.preferences.removeListener(_applyPreferences);
+    widget.preferences.addListener(_applyPreferences);
+    _applyPreferences();
+  }
+
+  void _applyPreferences() => _controller.palette = widget.preferences.palette;
+
+  void _openSettings() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SettingsScreen(
+          preferences: widget.preferences,
+          privacyOptions: widget.privacyOptions,
+        ),
+      ),
+    );
   }
 
   @override
@@ -89,6 +119,7 @@ class _ChooserScreenState extends State<ChooserScreen>
   @override
   void dispose() {
     _ticker.dispose();
+    widget.preferences.removeListener(_applyPreferences);
     _controller.removeEventListener(_onGameEvent);
     if (widget.controller == null) _controller.dispose();
     super.dispose();
@@ -96,8 +127,16 @@ class _ChooserScreenState extends State<ChooserScreen>
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: widget.preferences,
+      builder: (context, _) =>
+          _buildBoard(context, widget.preferences.background.color),
+    );
+  }
+
+  Widget _buildBoard(BuildContext context, Color background) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: background,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -112,7 +151,7 @@ class _ChooserScreenState extends State<ChooserScreen>
             onPointerUp: (e) => _controller.pointerUp(e.pointer),
             onPointerCancel: (e) => _controller.pointerCancel(e.pointer),
             child: CustomPaint(
-              painter: FingerPainter(_controller),
+              painter: FingerPainter(_controller, background: background),
               size: Size.infinite,
             ),
           ),
@@ -120,7 +159,7 @@ class _ChooserScreenState extends State<ChooserScreen>
             listenable: _controller,
             builder: (context, _) => _Overlay(
               controller: _controller,
-              privacyOptions: widget.privacyOptions,
+              onOpenSettings: _openSettings,
             ),
           ),
           if (widget.adController case final ads?)
@@ -137,13 +176,14 @@ class _ChooserScreenState extends State<ChooserScreen>
 
 /// The settings bar and hint text, shown while nobody is touching.
 class _Overlay extends StatelessWidget {
-  const _Overlay({required this.controller, this.privacyOptions});
+  const _Overlay({required this.controller, required this.onOpenSettings});
 
   final GameController controller;
-  final PrivacyOptions? privacyOptions;
+  final VoidCallback onOpenSettings;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final idle =
         controller.phase == GamePhase.idle && controller.ghosts.isEmpty;
     final settings = controller.settings;
@@ -151,12 +191,11 @@ class _Overlay extends StatelessWidget {
         controller.phase == GamePhase.waiting && !controller.hasEnoughFingers;
 
     final String? hint = controller.showTooManyFingers
-        ? 'This phone can only track ${settings.touchLimit} fingers at once.\n'
-              'Play with ${settings.touchLimit} people or fewer.'
+        ? l10n.hintTouchLimit(settings.touchLimit!)
         : idle
-        ? _idleHint(settings)
+        ? _idleHint(l10n, settings)
         : waitingForMore
-        ? 'Need at least ${settings.minFingers} fingers'
+        ? l10n.hintMoreFingers(settings.minFingers)
         : null;
 
     return Stack(
@@ -192,13 +231,7 @@ class _Overlay extends StatelessWidget {
                 child: SettingsBar(
                   settings: settings,
                   onChanged: (value) => controller.settings = value,
-                  onPrivacy: switch (privacyOptions) {
-                    final options? => () => showDialog<void>(
-                      context: context,
-                      builder: (_) => PrivacyDialog(options: options),
-                    ),
-                    null => null,
-                  },
+                  onOpenSettings: onOpenSettings,
                 ),
               ),
             ),
@@ -208,18 +241,12 @@ class _Overlay extends StatelessWidget {
     );
   }
 
-  static String _idleHint(GameSettings settings) => switch (settings.mode) {
-    GameMode.chooser =>
-      settings.winners == 1
-          ? 'Everyone put a finger on the screen.\nOne will be chosen.'
-          : 'Everyone put a finger on the screen.\n'
-                '${settings.winners} will be chosen.',
-    GameMode.teams =>
-      'Everyone put a finger on the screen.\n'
-          'You will be split into ${settings.teams} teams.',
-    GameMode.order =>
-      'Everyone put a finger on the screen.\nYou will be put in order.',
-  };
+  static String _idleHint(AppLocalizations l10n, GameSettings settings) =>
+      switch (settings.mode) {
+        GameMode.chooser => l10n.hintChoose(settings.winners),
+        GameMode.teams => l10n.hintTeams(settings.teams),
+        GameMode.order => l10n.hintOrder,
+      };
 }
 
 /// Covers the screen before an interstitial: announces the break and
@@ -229,32 +256,34 @@ class _AdBreak extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Stack(
+    final l10n = AppLocalizations.of(context);
+    return Stack(
       fit: StackFit.expand,
       children: [
-        ModalBarrier(dismissible: false, color: Colors.black87),
+        const ModalBarrier(dismissible: false, color: Colors.black87),
         Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox.square(
+              const SizedBox.square(
                 dimension: 28,
                 child: CircularProgressIndicator(strokeWidth: 3),
               ),
-              SizedBox(height: 16),
+              const SizedBox(height: 16),
               Text(
-                'Short ad break',
-                style: TextStyle(
+                l10n.adBreakTitle,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 20,
                   fontWeight: FontWeight.w500,
                 ),
               ),
-              SizedBox(height: 4),
+              const SizedBox(height: 4),
               Text(
-                'The next round starts right after the ad.',
+                l10n.adBreakBody,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white70, fontSize: 14),
+                style: const TextStyle(color: Colors.white70, fontSize: 14),
               ),
             ],
           ),

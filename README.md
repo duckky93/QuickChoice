@@ -92,6 +92,15 @@ File `.ipa` do CI build chưa được ký, nên iPhone chưa chạy được ng
 
 Với Apple ID miễn phí, app chạy được 7 ngày. Hết hạn thì cài lại bằng Sideloadly.
 
+## Cài đặt, màu sắc và ngôn ngữ
+
+Nút bánh răng cạnh phần chỉnh số người mở màn hình cài đặt. Lựa chọn được lưu trên máy (`lib/src/settings/app_preferences.dart`).
+
+- **Màu ngón tay và màu nền:** khai báo trong `lib/src/game/palette.dart`. Mỗi bộ có 10 màu, 5 màu đầu cũng là màu đội. `test/palette_test.dart` kiểm tra độ tương phản.
+- **Ngôn ngữ:** Anh, Tây Ban Nha, Pháp, Hindi, Nhật, Hàn, Việt, Trung (giản thể). Mặc định theo ngôn ngữ của máy, không hỗ trợ thì dùng tiếng Anh.
+
+Sửa bản dịch trong `lib/l10n/app_<mã>.arb` rồi chạy `flutter gen-l10n`. Thêm ngôn ngữ mới thì tạo thêm file `.arb`, thêm tên vào `languageNames` (`lib/src/ui/settings_screen.dart`) và thêm mã vào `CFBundleLocalizations` (`ios/Runner/Info.plist`).
+
 ## Quảng cáo
 
 App dùng Google AdMob, chỉ có quảng cáo toàn màn hình (interstitial) **giữa các vòng chơi**. Không có banner, vì cả màn hình là vùng chơi và ngón tay rất dễ chạm nhầm vào quảng cáo.
@@ -111,7 +120,7 @@ flutter run --release --dart-define=ADS_EVERY_ROUND=true
 
 Không build được trên máy mình thì vào tab **Actions → Build → Run workflow** trên GitHub, chọn branch và tick `ads_every_round`: CI build APK và IPA ở chế độ này, đồng thời thử tải quảng cáo trên iPhone giả lập.
 
-Nút hình khiên cạnh phần chỉnh số người mở phần quyền riêng tư của app. Ở khu vực có luật yêu cầu, trong đó có thêm nút **Ad privacy choices** để đổi lựa chọn đồng ý.
+Phần quyền riêng tư của app nằm trong **Cài đặt** (nút bánh răng). Ở khu vực có luật yêu cầu, trong đó có thêm nút **Ad privacy choices** để đổi lựa chọn đồng ý.
 
 Mặc định app dùng **ID thử nghiệm của Google**, luôn trả về quảng cáo mẫu và không sinh doanh thu, nên tự chạy app không ảnh hưởng tài khoản AdMob. ID thật khai báo ở:
 

@@ -104,6 +104,7 @@ class GameController extends ChangeNotifier {
   }
 
   GameSettings _settings = const GameSettings();
+  FingerPalette _palette = FingerPalette.neon;
   GamePhase _phase = GamePhase.idle;
   final Map<int, Finger> _fingers = {};
   final Set<int> _down = {};
@@ -118,6 +119,7 @@ class GameController extends ChangeNotifier {
 
   Duration get now => _clock();
   GameSettings get settings => _settings;
+  FingerPalette get palette => _palette;
   GamePhase get phase => _phase;
 
   /// Fingers taking part in the round, in the order they touched down.
@@ -152,6 +154,13 @@ class GameController extends ChangeNotifier {
     _settings = value;
     // Changing the rule mid-countdown restarts it.
     _stableSince = now;
+    notifyListeners();
+  }
+
+  /// Colors for fingers that touch down from now on, and for teams.
+  set palette(FingerPalette value) {
+    if (value == _palette) return;
+    _palette = value;
     notifyListeners();
   }
 
@@ -254,9 +263,10 @@ class GameController extends ChangeNotifier {
 
   Color _nextColor(int id) {
     final used = {for (final f in _fingers.values) f.color};
-    for (final color in fingerColors) {
+    final colors = _palette.colors;
+    for (final color in colors) {
       if (!used.contains(color)) return color;
     }
-    return fingerColors[id % fingerColors.length];
+    return colors[id % colors.length];
   }
 }

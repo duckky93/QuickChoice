@@ -7,7 +7,6 @@ import 'package:flutter/rendering.dart' show CustomPainter;
 
 import '../game/choice.dart';
 import '../game/game_controller.dart';
-import '../game/palette.dart';
 
 const double _baseRadius = 44;
 const double _winnerRadius = 64;
@@ -21,9 +20,13 @@ double _progress(Duration elapsed, Duration total) =>
 /// Draws every finger, the countdown rings and the result, straight from
 /// the [GameController] state. Repaints whenever the controller notifies.
 class FingerPainter extends CustomPainter {
-  FingerPainter(this.controller) : super(repaint: controller);
+  FingerPainter(this.controller, {required this.background})
+    : super(repaint: controller);
 
   final GameController controller;
+
+  /// The screen's color, shown in the spotlight around a single winner.
+  final Color background;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -88,7 +91,7 @@ class FingerPainter extends CustomPainter {
           }
         case TeamsResult(:final teamOf):
           final team = teamOf[f.id]!;
-          final color = Color.lerp(f.color, teamColors[team], reveal)!;
+          final color = Color.lerp(f.color, c.palette.teamColor(team), reveal)!;
           _paintFinger(canvas, f.position, radius, color, opacity: opacity);
           _paintLabel(
             canvas,
@@ -138,7 +141,7 @@ class FingerPainter extends CustomPainter {
     canvas.drawCircle(
       winner.position,
       (_winnerRadius + 26) * reveal,
-      Paint()..color = const Color(0xFF000000).withValues(alpha: opacity),
+      Paint()..color = background.withValues(alpha: opacity),
     );
   }
 
@@ -210,5 +213,6 @@ class FingerPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(FingerPainter oldDelegate) =>
-      oldDelegate.controller != controller;
+      oldDelegate.controller != controller ||
+      oldDelegate.background != background;
 }

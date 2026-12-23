@@ -1,8 +1,7 @@
-import 'dart:ui' show Size;
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quick_choice/main.dart';
 import 'package:quick_choice/src/ads/privacy_options.dart';
+import 'package:quick_choice/src/settings/app_preferences.dart';
 
 void main() {
   late bool required;
@@ -21,10 +20,21 @@ void main() {
     );
   });
 
-  testWidgets('the privacy text is always reachable', (tester) async {
-    await tester.pumpWidget(QuickChoiceApp(privacyOptions: options));
-    await tester.tap(find.byTooltip('Privacy'));
+  Future<void> openPrivacy(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Privacy'), 200);
+    await tester.ensureVisible(find.text('Privacy'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Privacy'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('the privacy text is always reachable', (tester) async {
+    await tester.pumpWidget(
+      QuickChoiceApp(preferences: AppPreferences(), privacyOptions: options),
+    );
+    await openPrivacy(tester);
     expect(find.textContaining('Google AdMob'), findsOneWidget);
     expect(find.text('Ad privacy choices'), findsNothing);
 
@@ -36,28 +46,22 @@ void main() {
   testWidgets('offers the consent form where it is required', (tester) async {
     required = true;
     await options.refresh();
-    await tester.pumpWidget(QuickChoiceApp(privacyOptions: options));
-    await tester.tap(find.byTooltip('Privacy'));
-    await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      QuickChoiceApp(preferences: AppPreferences(), privacyOptions: options),
+    );
+    await openPrivacy(tester);
     await tester.tap(find.text('Ad privacy choices'));
     await tester.pumpAndSettle();
     expect(forms, 1);
     expect(changes, 1);
   });
 
-  testWidgets('fits a small phone next to the stepper', (tester) async {
-    tester.view.physicalSize = const Size(320, 568);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(QuickChoiceApp(privacyOptions: options));
-    final more = tester.getRect(find.byTooltip('More'));
-    final privacy = tester.getRect(find.byTooltip('Privacy'));
-    expect(more.overlaps(privacy), isFalse);
-  });
-
-  testWidgets('no privacy button without ads', (tester) async {
-    await tester.pumpWidget(const QuickChoiceApp());
-    expect(find.byTooltip('Privacy'), findsNothing);
+  testWidgets('no privacy entry without ads', (tester) async {
+    await tester.pumpWidget(QuickChoiceApp(preferences: AppPreferences()));
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Charcoal'), 200);
+    expect(find.text('Privacy'), findsNothing);
   });
 
   test('a failing SDK does not throw', () async {

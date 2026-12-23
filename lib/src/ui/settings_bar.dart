@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../game/game_settings.dart';
 
 /// Mode picker plus a +/- stepper for the number of winners or teams.
@@ -8,17 +9,17 @@ class SettingsBar extends StatelessWidget {
     super.key,
     required this.settings,
     required this.onChanged,
-    this.onPrivacy,
+    required this.onOpenSettings,
   });
 
   final GameSettings settings;
   final ValueChanged<GameSettings> onChanged;
 
-  /// Opens the privacy dialog; no button when null.
-  final VoidCallback? onPrivacy;
+  final VoidCallback onOpenSettings;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final count = settings.count;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -27,21 +28,21 @@ class SettingsBar extends StatelessWidget {
         children: [
           SegmentedButton<GameMode>(
             showSelectedIcon: false,
-            segments: const [
+            segments: [
               ButtonSegment(
                 value: GameMode.chooser,
-                icon: Icon(Icons.emoji_events),
-                label: Text('Choose'),
+                icon: const Icon(Icons.emoji_events),
+                label: Text(l10n.modeChoose),
               ),
               ButtonSegment(
                 value: GameMode.teams,
-                icon: Icon(Icons.groups),
-                label: Text('Teams'),
+                icon: const Icon(Icons.groups),
+                label: Text(l10n.modeTeams),
               ),
               ButtonSegment(
                 value: GameMode.order,
-                icon: Icon(Icons.format_list_numbered),
-                label: Text('Order'),
+                icon: const Icon(Icons.format_list_numbered),
+                label: Text(l10n.modeOrder),
               ),
             ],
             selected: {settings.mode},
@@ -51,7 +52,7 @@ class SettingsBar extends StatelessWidget {
           const SizedBox(height: 8),
           SizedBox(
             height: 48,
-            // The privacy button shares this row, so it takes no extra space
+            // The settings button shares this row, so it takes no extra space
             // from the play area.
             child: Stack(
               alignment: Alignment.center,
@@ -61,7 +62,7 @@ class SettingsBar extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
-                        tooltip: 'Fewer',
+                        tooltip: l10n.fewer,
                         onPressed: settings.canDecrement
                             ? () => onChanged(settings.withCountDelta(-1))
                             : null,
@@ -69,16 +70,19 @@ class SettingsBar extends StatelessWidget {
                       ),
                       SizedBox(
                         width: 112,
-                        child: Text(
-                          settings.mode == GameMode.chooser
-                              ? '$count ${count == 1 ? 'winner' : 'winners'}'
-                              : '$count teams',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.titleMedium,
+                        // Shrinks long translations instead of wrapping them.
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            settings.mode == GameMode.chooser
+                                ? l10n.winners(count)
+                                : l10n.teams(count),
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
                         ),
                       ),
                       IconButton(
-                        tooltip: 'More',
+                        tooltip: l10n.more,
                         onPressed: settings.canIncrement
                             ? () => onChanged(settings.withCountDelta(1))
                             : null,
@@ -86,16 +90,15 @@ class SettingsBar extends StatelessWidget {
                       ),
                     ],
                   ),
-                if (onPrivacy case final onPrivacy?)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: IconButton(
-                      tooltip: 'Privacy',
-                      onPressed: onPrivacy,
-                      icon: const Icon(Icons.privacy_tip_outlined),
-                      color: Colors.white54,
-                    ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: IconButton(
+                    tooltip: l10n.settings,
+                    onPressed: onOpenSettings,
+                    icon: const Icon(Icons.settings),
+                    color: Colors.white70,
                   ),
+                ),
               ],
             ),
           ),

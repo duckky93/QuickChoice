@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../ads/privacy_options.dart';
 
 /// The in-app privacy text Google Play asks for, plus the way back to the
@@ -11,27 +12,12 @@ class PrivacyDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return ListenableBuilder(
       listenable: options,
       builder: (context, _) => AlertDialog(
-        title: const Text('Privacy'),
-        content: const SingleChildScrollView(
-          child: SelectableText(
-            'QuickChoice has no accounts, and its developer does not collect '
-            'or store any data about you. Your touches are only used on this '
-            'device to play the game.\n\n'
-            'Ads are provided by Google AdMob. To show and measure ads and '
-            'prevent fraud, Google may collect your IP address (which can '
-            'show your approximate location), device and advertising '
-            'identifiers, how you interact with ads, and diagnostic '
-            'information.\n\n'
-            'How Google uses this data:\n'
-            'policies.google.com/technologies/partner-sites\n\n'
-            'You can reset or delete your advertising ID in your device '
-            'settings. Questions? Use the developer contact on the app\'s '
-            'store page.',
-          ),
-        ),
+        title: Text(l10n.privacy),
+        content: SingleChildScrollView(child: SelectableText(l10n.privacyBody)),
         actions: [
           if (options.isRequired)
             TextButton(
@@ -39,11 +25,11 @@ class PrivacyDialog extends StatelessWidget {
                 Navigator.of(context).pop();
                 options.show();
               },
-              child: const Text('Ad privacy choices'),
+              child: Text(l10n.adPrivacyChoices),
             ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
+            child: Text(l10n.close),
           ),
         ],
       ),

@@ -1,22 +1,23 @@
 import 'dart:math';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:quick_choice/main.dart';
 import 'package:quick_choice/src/ads/ad_controller.dart';
 import 'package:quick_choice/src/ads/ad_policy.dart';
 import 'package:quick_choice/src/game/choice.dart';
 import 'package:quick_choice/src/game/game_controller.dart';
 import 'package:quick_choice/src/game/game_settings.dart';
-import 'package:quick_choice/src/ui/chooser_screen.dart';
+import 'package:quick_choice/src/settings/app_preferences.dart';
 
 import 'fakes/fake_ads.dart';
+import 'fakes/test_app.dart';
 
 void main() {
   testWidgets('app starts on the idle screen with the settings bar', (
     tester,
   ) async {
-    await tester.pumpWidget(const QuickChoiceApp());
+    await tester.pumpWidget(QuickChoiceApp(preferences: AppPreferences()));
     expect(find.text('Choose'), findsOneWidget);
     expect(find.text('Teams'), findsOneWidget);
     expect(find.text('Order'), findsOneWidget);
@@ -25,9 +26,7 @@ void main() {
 
   testWidgets('settings bar switches mode and steps the count', (tester) async {
     final controller = GameController();
-    await tester.pumpWidget(
-      MaterialApp(home: ChooserScreen(controller: controller)),
-    );
+    await tester.pumpWidget(gameScreen(controller));
 
     await tester.tap(find.text('Teams'));
     await tester.pump();
@@ -48,9 +47,7 @@ void main() {
   testWidgets('two held fingers produce a winner', (tester) async {
     var time = Duration.zero;
     final controller = GameController(clock: () => time, random: Random(1));
-    await tester.pumpWidget(
-      MaterialApp(home: ChooserScreen(controller: controller)),
-    );
+    await tester.pumpWidget(gameScreen(controller));
 
     final a = await tester.startGesture(const Offset(100, 400), pointer: 1);
     final b = await tester.startGesture(const Offset(300, 500), pointer: 2);
@@ -81,9 +78,7 @@ void main() {
     useIPhoneScreen(tester);
 
     final controller = GameController();
-    await tester.pumpWidget(
-      MaterialApp(home: ChooserScreen(controller: controller)),
-    );
+    await tester.pumpWidget(gameScreen(controller));
     expect(controller.settings.touchLimit, 5);
 
     for (var i = 0; i < 6; i++) {
@@ -100,9 +95,7 @@ void main() {
     useIPhoneScreen(tester);
     var time = Duration.zero;
     final controller = GameController(clock: () => time);
-    await tester.pumpWidget(
-      MaterialApp(home: ChooserScreen(controller: controller)),
-    );
+    await tester.pumpWidget(gameScreen(controller));
     expect(controller.settings.touchLimit, 5);
 
     final gestures = [
@@ -134,11 +127,7 @@ void main() {
       ),
     );
     final controller = GameController(clock: () => time, random: Random(1));
-    await tester.pumpWidget(
-      MaterialApp(
-        home: ChooserScreen(controller: controller, adController: adController),
-      ),
-    );
+    await tester.pumpWidget(gameScreen(controller, adController: adController));
 
     final a = await tester.startGesture(const Offset(100, 400), pointer: 1);
     final b = await tester.startGesture(const Offset(300, 500), pointer: 2);
