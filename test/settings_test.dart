@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show BackButton, Scaffold;
@@ -106,7 +107,7 @@ void main() {
 
   for (final code in languageNames.keys) {
     testWidgets('$code fits a small phone', (tester) async {
-      tester.view.physicalSize = const Size(360, 640);
+      tester.view.physicalSize = const Size(320, 640);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final preferences = AppPreferences()..language = code;
@@ -116,6 +117,12 @@ void main() {
       final more = tester.getRect(find.byTooltip(l10n.more));
       final settings = tester.getRect(find.byTooltip(l10n.settings));
       expect(more.overlaps(settings), isFalse);
+      for (final label in [l10n.modeChoose, l10n.modeTeams, l10n.modeOrder]) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.text(label),
+        );
+        expect(paragraph.size.height, lessThan(30), reason: '$label wrapped');
+      }
       await tester.tap(find.text(l10n.modeTeams));
       await tester.pump();
       await tester.tap(find.text(l10n.modeOrder));

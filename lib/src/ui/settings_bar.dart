@@ -26,28 +26,32 @@ class SettingsBar extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SegmentedButton<GameMode>(
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(
-                value: GameMode.chooser,
-                icon: const Icon(Icons.emoji_events),
-                label: Text(l10n.modeChoose),
-              ),
-              ButtonSegment(
-                value: GameMode.teams,
-                icon: const Icon(Icons.groups),
-                label: Text(l10n.modeTeams),
-              ),
-              ButtonSegment(
-                value: GameMode.order,
-                icon: const Icon(Icons.format_list_numbered),
-                label: Text(l10n.modeOrder),
-              ),
-            ],
-            selected: {settings.mode},
-            onSelectionChanged: (selection) =>
-                onChanged(settings.copyWith(mode: selection.single)),
+          // Shrinks on narrow screens instead of breaking words.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SegmentedButton<GameMode>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: GameMode.chooser,
+                  icon: const Icon(Icons.emoji_events),
+                  label: Text(l10n.modeChoose),
+                ),
+                ButtonSegment(
+                  value: GameMode.teams,
+                  icon: const Icon(Icons.groups),
+                  label: Text(l10n.modeTeams),
+                ),
+                ButtonSegment(
+                  value: GameMode.order,
+                  icon: const Icon(Icons.format_list_numbered),
+                  label: Text(l10n.modeOrder),
+                ),
+              ],
+              selected: {settings.mode},
+              onSelectionChanged: (selection) =>
+                  onChanged(settings.copyWith(mode: selection.single)),
+            ),
           ),
           const SizedBox(height: 8),
           SizedBox(
